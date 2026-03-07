@@ -41,4 +41,10 @@ public class UserEntity {
     private LocalDateTime createdAt;
 
     private String role;
+
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = LocalDateTime.now();
+    }
+
 }

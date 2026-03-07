@@ -20,11 +20,11 @@ public class ResultEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long resultId;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     private UserEntity user;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "exam_id")
     private ExamEntity exam;
 
@@ -35,4 +35,5 @@ public class ResultEntity {
 
     @Column(name = "complete_time")
     private Integer completeTime;
+
 }

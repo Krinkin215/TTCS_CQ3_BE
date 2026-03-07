@@ -18,11 +18,11 @@ public class QuestionDetailEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long detailId;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "result_id")
     private ResultEntity result;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "question_id")
     private QuestionEntity question;
 

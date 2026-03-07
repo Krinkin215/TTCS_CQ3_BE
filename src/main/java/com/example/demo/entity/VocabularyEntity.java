@@ -19,7 +19,7 @@ public class VocabularyEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long vocabId;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "topic_id")
     private TopicEntity topic;
 

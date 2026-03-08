@@ -35,10 +35,10 @@ public class UserEntity {
     private LocalDate dateOfBirth;
 
     @Column(name = "total_score")
-    private Integer totalScore;
+    private Integer totalScore = 0;
 
-    @Column(name = "rank")
-    private Integer rank;
+    @Column(name = "`rank`")
+    private Integer rank = 0;
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;

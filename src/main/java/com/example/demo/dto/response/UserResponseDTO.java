@@ -17,8 +17,8 @@ public class UserResponseDTO {
     private String fullName;
     private String email;
     private LocalDate dateOfBirth;
-    private int totalScore;
-    private int rank;
+    private Integer totalScore;
+    private Integer rank;
     private String role;
     private LocalDateTime createdAt;
 }

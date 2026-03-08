@@ -6,5 +6,5 @@ import com.example.demo.dto.response.UserResponseDTO;
 
 public interface UserService {
     UserResponseDTO register(UserRegisterDTO request);
-    String login(UserLoginDTO request);   //tra ve JWT token
+    UserResponseDTO login(UserLoginDTO request);   //tra ve JWT token
 }

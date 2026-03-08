@@ -2,15 +2,16 @@ package com.example.demo.service.impl;
 
 import com.example.demo.dto.request.UserLoginDTO;
 import com.example.demo.dto.request.UserRegisterDTO;
+import com.example.demo.dto.request.ChangePasswordDTO;
+import com.example.demo.dto.request.UserUpdateDTO;
 import com.example.demo.dto.response.UserResponseDTO;
 import com.example.demo.entity.UserEntity;
 import com.example.demo.enums.Role;
 import com.example.demo.respository.UserRepository;
 import com.example.demo.service.UserService;
 import jakarta.transaction.Transactional;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -23,12 +24,26 @@ public class UserServiceImpl implements UserService {
     //PasswordEncoder la bean khai bao trong SecurityConfig
     //Dung BCrypt de hash password, khong luu mat khau that vao DB
 
+    //Method này chuyển Entity sang DTO, dùng chung cho register và login (toResponseDTO)
+    private UserResponseDTO toResponseDTO(UserEntity user) {
+        return UserResponseDTO.builder()
+                .fullName(user.getFullName())
+                .email(user.getEmail())
+                .dateOfBirth(user.getDateOfBirth())
+                .totalScore(user.getTotalScore())
+                .rank(user.getRank())
+                .role(user.getRole().name()) //.name() chuyen enum -> String: "USER" or "ADMIN"
+                .createdAt(user.getCreatedAt())
+                .build();
+    }
+
 //    private final JwtService jwtService;
 //    private final AuthenticationManager authenticationManager;
     @Transactional  //dam bao toan ven du lieu khi xay ra cac theo tac lam thay doi DB
     @Override
     public UserResponseDTO register(UserRegisterDTO request) {
-
+    //Ly do tra ve UserResponseDTO la de frontend co the dung duoc du lieu nay ngay khi user dang ki xong
+    //Ngoai ra, no ho tro dang nhap ngay; hoac tao mot cao popup chao mung nguoi moi dang ky tai khoan
         if(userRepository.existsByEmail(request.getEmail())) {
             throw new RuntimeException("Email đã được sử dung trước đây");
         }
@@ -50,8 +65,11 @@ public class UserServiceImpl implements UserService {
         UserEntity savedUser = userRepository.save(user);
         // save() tra ve entity da luu, co du thong tin bao gom user_id, created_at
 
-        //Dung dto de tra ve, khong tra thang entity, vi chua ttin nhay cam (password)
+        //Dung dto de tra ve, khong tra thang entity, vi chua thong tin nhay cam (password)
         return toResponseDTO(savedUser);
+
+        //Hoac gop 2 dong cuoi
+        //return toResponseDTO(userRepository.save(user));
 
     }
 
@@ -61,23 +79,46 @@ public class UserServiceImpl implements UserService {
         UserEntity user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new RuntimeException("Email sai hoặc mật khẩu không chính xác"));
 
-        if(!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+        if(!passwordEncoder.matches(request.getPassword(), user.getPassword())) { //Cai nay khong dung equals() duoc vi password da duoc ma hoa
             throw new RuntimeException("Email hoặc mật khẩu không chính xác");
         }
 
         return toResponseDTO(user);
     }
 
-    //Method này chuyển Entity sang DTO, dùng chung cho register và login (toResponseDTO)
-    private UserResponseDTO toResponseDTO(UserEntity user) {
-        return UserResponseDTO.builder()
-                .fullName(user.getFullName())
-                .email(user.getEmail())
-                .dateOfBirth(user.getDateOfBirth())
-                .totalScore(user.getTotalScore())
-                .rank(user.getRank())
-                .role(user.getRole().name()) //.name() chuyen enum -> String: "USER" or "ADMIN"
-                .createdAt(user.getCreatedAt())
-                .build();
+    @Transactional
+    @Override
+    public void changePassword(String email, ChangePasswordDTO request) {
+
+        UserEntity user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Người dùng chưa đăng kí tài khoản"));
+
+        if(!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
+            throw new RuntimeException("Mật khẩu hiện tại chưa chính xác");
+        }
+
+        if(!request.getNewPassword().equals(request.getRetypePassword())) {
+            throw new RuntimeException("Mật khẩu nhập lại không khớp");
+        }
+
+        //Lưu ý: Chỗ này phải viết theo quy định: plaintext(mk nhập vào) trước, rồi mới đến mk lấy từ DB
+        if(passwordEncoder.matches(request.getNewPassword(), user.getPassword())) {
+            throw new RuntimeException("Mật khẩu mới không được trùng với mật khẩu cũ");
+        }
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+    }
+
+    @Transactional
+    @Override
+    public UserResponseDTO update(String email, UserUpdateDTO request) {
+
+        UserEntity user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Người dùng chưa đăng ký tài khoản"));
+        user.setFullName(request.getFullName());
+        user.setDateOfBirth(request.getDateOfBirth());
+
+        return toResponseDTO(userRepository.save(user));
     }
 }

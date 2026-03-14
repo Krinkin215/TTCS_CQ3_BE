@@ -3,8 +3,10 @@ package com.example.demo.service.impl;
 import com.example.demo.dto.request.*;
 import com.example.demo.dto.response.UserResponseDTO;
 import com.example.demo.entity.UserEntity;
+import com.example.demo.entity.UserStreakEntity;
 import com.example.demo.enums.Role;
 import com.example.demo.respository.UserRepository;
+import com.example.demo.respository.UserStreakRepository;
 import com.example.demo.service.UserService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +21,7 @@ import java.util.stream.Collectors;
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
+    private final UserStreakRepository userStreakRepository;
     private final PasswordEncoder passwordEncoder;
 
     //PasswordEncoder la bean khai bao trong SecurityConfig
@@ -30,8 +33,6 @@ public class UserServiceImpl implements UserService {
                 .fullName(user.getFullName())
                 .email(user.getEmail())
                 .dateOfBirth(user.getDateOfBirth())
-                .totalScore(user.getTotalScore())
-                .rank(user.getRank())
                 .role(user.getRole().name()) //.name() chuyen enum -> String: "USER" or "ADMIN"
                 .createdAt(user.getCreatedAt())
                 .build();
@@ -59,11 +60,16 @@ public class UserServiceImpl implements UserService {
                 .password(passwordEncoder.encode(request.getPassword()))
                 .dateOfBirth(request.getDateOfBirth())
                 .role(Role.USER)  //mặc định là user
-                .totalScore(0)
                 .build();
 
         UserEntity savedUser = userRepository.save(user);
         // save() tra ve entity da luu, co du thong tin bao gom user_id, created_at
+
+        // Tạo UserStreak mặc định khi đăng ký
+        // currentStreak, longestStreak mặc định = 0 nhờ @PrePersist
+        UserStreakEntity streak = new UserStreakEntity();
+        streak.setUser(savedUser);
+        userStreakRepository.save(streak);
 
         //Dung dto de tra ve, khong tra thang entity, vi chua thong tin nhay cam (password)
         return toResponseDTO(savedUser);

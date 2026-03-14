@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Entity
+@Table(name = "topic")
 @Data
 @Builder
 @NoArgsConstructor
@@ -20,4 +21,7 @@ public class TopicEntity {
 
     @Column(name = "topic_name", nullable = false)
     private String topicName;
+
+    @Column(name = "image")
+    private String image;
 }

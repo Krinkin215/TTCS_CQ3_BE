@@ -5,29 +5,32 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.apache.catalina.User;
+
+import java.time.LocalDateTime;
 
 @Entity
+@Table(name = "favourite_vocab")
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "questions")
 
-public class QuestionEntity {
+public class FavouriteVocabEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long questionId;
+    @Column(name = "favourite_id")
+    private Long favouriteId;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "exam_id")
-    private ExamEntity exam;
+    @JoinColumn(name = "user_id")
+    private UserEntity user;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "vocab_id")
-    private VocabularyEntity vocabulary;
+    private VocabularyEntity vocab;
 
-    private String content;
-
-    private String answer;
+    @Column(name = "added_at")
+    private LocalDateTime addedAt;
 }

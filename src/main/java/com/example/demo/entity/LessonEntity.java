@@ -13,12 +13,13 @@ import java.time.LocalDateTime;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "lessons")
+@Table(name = "lesson")
 
 public class LessonEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "lesson_id")
     private Long lessonId;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -28,9 +29,6 @@ public class LessonEntity {
     @Column(name = "lesson_name")
     private String lessonName;
 
-    @Column(name = "word_number")
-    private Integer wordNumber;
-
-    @Column(name = "last_learn")
-    private LocalDateTime lastLearn;
+    @Column(name = "difficulty")
+    private Integer difficulty;
 }

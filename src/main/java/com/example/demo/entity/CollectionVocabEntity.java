@@ -7,28 +7,25 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Entity
+@Table(name = "collection_vocab")
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "question_details")
-public class QuestionDetailEntity {
+
+public class CollectionVocabEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long detailId;
+    @Column(name = "id")
+    private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "result_id")
-    private ResultEntity result;
+    @JoinColumn(name = "collection_id")
+    private CollectionEntity collection;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "question_id")
-    private QuestionEntity question;
+    @JoinColumn(name = "vocab_id")
+    private VocabularyEntity vocab;
 
-    @Column(name = "user_answer")
-    private String userAnswer;
-
-    @Column(name = "is_correct")
-    private Boolean isCorrect;
 }

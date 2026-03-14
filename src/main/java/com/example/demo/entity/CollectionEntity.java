@@ -9,31 +9,31 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 @Entity
+@Table(name = "collection")
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "results")
-public class ResultEntity {
+
+public class CollectionEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long resultId;
+    @Column(name = "collection_id")
+    private Long collection_id;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     private UserEntity user;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "exam_id")
-    private ExamEntity exam;
+    @Column(name = "collection_name")
+    private String collectionName;
 
-    private Integer score;
+    @Column(name = "created_at")
+    private LocalDateTime createdAt;
 
-    @Column(name = "start_at")
-    private LocalDateTime startAt;
-
-    @Column(name = "complete_time")
-    private Integer completeTime;
-
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = LocalDateTime.now();
+    }
 }

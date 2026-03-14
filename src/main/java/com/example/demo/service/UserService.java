@@ -1,15 +1,20 @@
 package com.example.demo.service;
 
-import com.example.demo.dto.request.UserLoginDTO;
-import com.example.demo.dto.request.UserRegisterDTO;
-import com.example.demo.dto.request.ChangePasswordDTO;
-import com.example.demo.dto.request.UserUpdateDTO;
+import com.example.demo.dto.request.*;
 import com.example.demo.dto.response.UserResponseDTO;
+
+import java.util.List;
 
 public interface UserService {
 
+    //Phần này là các chức năng User được quyền
     UserResponseDTO register(UserRegisterDTO request);
     UserResponseDTO login(UserLoginDTO request);
     void changePassword(String email, ChangePasswordDTO request);
     UserResponseDTO update(String email, UserUpdateDTO request);
+
+    //Phần này là các chức năng Admin được quyền
+    List<UserResponseDTO> getAllUsers();
+    UserResponseDTO getUserByEmail(String email);
+    void deleteUser(String email);
 }

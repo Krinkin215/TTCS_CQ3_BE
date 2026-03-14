@@ -1,19 +1,18 @@
 package com.example.demo.service.impl;
 
-import com.example.demo.dto.request.UserLoginDTO;
-import com.example.demo.dto.request.UserRegisterDTO;
-import com.example.demo.dto.request.ChangePasswordDTO;
-import com.example.demo.dto.request.UserUpdateDTO;
+import com.example.demo.dto.request.*;
 import com.example.demo.dto.response.UserResponseDTO;
 import com.example.demo.entity.UserEntity;
 import com.example.demo.enums.Role;
 import com.example.demo.respository.UserRepository;
 import com.example.demo.service.UserService;
 import jakarta.transaction.Transactional;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -21,6 +20,7 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+
     //PasswordEncoder la bean khai bao trong SecurityConfig
     //Dung BCrypt de hash password, khong luu mat khau that vao DB
 
@@ -120,5 +120,32 @@ public class UserServiceImpl implements UserService {
         user.setDateOfBirth(request.getDateOfBirth());
 
         return toResponseDTO(userRepository.save(user));
+    }
+
+    //Phần dưới này là thao tác Admin - User
+    @Override
+    public List<UserResponseDTO> getAllUsers() {
+
+        return userRepository.findAll() //lấy tất cả UserEntity từ DB, trả về List<UserEntity>
+                .stream() //chuyển List thành Stream để xử lý từng phần tử
+                .map(this::toResponseDTO) //goi hàm toResponseDTO để chuyển thành UserResponseDTO (bảo mật)
+                .collect(Collectors.toList()); //gom kết quả lại rồi trả về
+    }
+
+    @Override
+    public UserResponseDTO getUserByEmail(String email) {
+
+        UserEntity user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Người dùng chưa đăng ký tài khoản"));
+        return toResponseDTO(user);
+
+    }
+
+    @Transactional
+    @Override
+    public void deleteUser(String email) {
+        UserEntity user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Người dùng chưa đăng ký tài khoản"));
+        userRepository.delete(user);
     }
 }

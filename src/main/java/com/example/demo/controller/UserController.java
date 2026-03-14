@@ -29,6 +29,17 @@ public class UserController {
         UserResponseDTO response = userService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
         //CREATE tra ve 201
+        /*
+        Các kiểu status thường dùng:
+        ResponseEntity.ok(body) => 200: Thành công, có data trả về
+        ResponseEntity.status(HttpStatus.CREATED).body() => 201: Tạo mới thành công
+        ResponseEntity.noContent().build() => 204: Thành công, không có data trả về
+        ResponseEntity.badRequest().body() => 400: Request sai
+        ResponseEntity.status(HttpStatus.UNAUTHORIZED) => 401: Chưa đăng nhập
+        ResponseEntity.status(HttpStatus.FORBIDDEN) => 403: Không có quyền
+        ResponseEntity.notFound().build() => 404: Không tìm thấy
+        ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR) => 500: Lỗi server
+        */
     }
 
     @PostMapping("/login")

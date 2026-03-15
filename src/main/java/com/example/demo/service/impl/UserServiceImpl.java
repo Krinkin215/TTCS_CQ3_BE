@@ -3,15 +3,12 @@ package com.example.demo.service.impl;
 import com.example.demo.dto.request.*;
 import com.example.demo.dto.response.UserResponseDTO;
 import com.example.demo.entity.UserEntity;
-<<<<<<< HEAD
 import com.example.demo.enums.Role;
 import com.example.demo.respository.UserRepository;
-=======
 import com.example.demo.entity.UserStreakEntity;
 import com.example.demo.enums.Role;
 import com.example.demo.respository.UserRepository;
 import com.example.demo.respository.UserStreakRepository;
->>>>>>> 6c02d6b2eccc1a11e941f54bc99c8e2c2ba4e30e
 import com.example.demo.service.UserService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -26,10 +23,7 @@ import java.util.stream.Collectors;
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
-<<<<<<< HEAD
-=======
     private final UserStreakRepository userStreakRepository;
->>>>>>> 6c02d6b2eccc1a11e941f54bc99c8e2c2ba4e30e
     private final PasswordEncoder passwordEncoder;
 
     //PasswordEncoder la bean khai bao trong SecurityConfig
@@ -41,11 +35,8 @@ public class UserServiceImpl implements UserService {
                 .fullName(user.getFullName())
                 .email(user.getEmail())
                 .dateOfBirth(user.getDateOfBirth())
-<<<<<<< HEAD
                 // .totalScore(user.getTotalScore())
                 // .rank(user.getRank())
-=======
->>>>>>> 6c02d6b2eccc1a11e941f54bc99c8e2c2ba4e30e
                 .role(user.getRole().name()) //.name() chuyen enum -> String: "USER" or "ADMIN"
                 .createdAt(user.getCreatedAt())
                 .build();
@@ -73,24 +64,19 @@ public class UserServiceImpl implements UserService {
                 .password(passwordEncoder.encode(request.getPassword()))
                 .dateOfBirth(request.getDateOfBirth())
                 .role(Role.USER)  //mặc định là user
-<<<<<<< HEAD
                 // .totalScore(0)
-=======
->>>>>>> 6c02d6b2eccc1a11e941f54bc99c8e2c2ba4e30e
                 .build();
 
         UserEntity savedUser = userRepository.save(user);
         // save() tra ve entity da luu, co du thong tin bao gom user_id, created_at
 
-<<<<<<< HEAD
-=======
+
         // Tạo UserStreak mặc định khi đăng ký
         // currentStreak, longestStreak mặc định = 0 nhờ @PrePersist
         UserStreakEntity streak = new UserStreakEntity();
         streak.setUser(savedUser);
         userStreakRepository.save(streak);
 
->>>>>>> 6c02d6b2eccc1a11e941f54bc99c8e2c2ba4e30e
         //Dung dto de tra ve, khong tra thang entity, vi chua thong tin nhay cam (password)
         return toResponseDTO(savedUser);
 

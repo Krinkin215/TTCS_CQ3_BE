@@ -30,8 +30,8 @@ public class UserServiceImpl implements UserService {
                 .fullName(user.getFullName())
                 .email(user.getEmail())
                 .dateOfBirth(user.getDateOfBirth())
-                .totalScore(user.getTotalScore())
-                .rank(user.getRank())
+                // .totalScore(user.getTotalScore())
+                // .rank(user.getRank())
                 .role(user.getRole().name()) //.name() chuyen enum -> String: "USER" or "ADMIN"
                 .createdAt(user.getCreatedAt())
                 .build();
@@ -59,7 +59,7 @@ public class UserServiceImpl implements UserService {
                 .password(passwordEncoder.encode(request.getPassword()))
                 .dateOfBirth(request.getDateOfBirth())
                 .role(Role.USER)  //mặc định là user
-                .totalScore(0)
+                // .totalScore(0)
                 .build();
 
         UserEntity savedUser = userRepository.save(user);

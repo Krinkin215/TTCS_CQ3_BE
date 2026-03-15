@@ -1,6 +1,44 @@
 HELP.md
 target/
 .mvn/wrapper/maven-wrapper.jar
+<<<<<<< HEAD
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### Mac ###
+.DS_Store
+
+### env ###
+application.properties
+=======
 
 ### IntelliJ ###
 .idea/
@@ -23,3 +61,4 @@ application-local.properties
 application-dev.properties
 application-prod.properties
 .env
+>>>>>>> 6c02d6b2eccc1a11e941f54bc99c8e2c2ba4e30e

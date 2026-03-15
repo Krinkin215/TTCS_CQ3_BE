@@ -18,7 +18,7 @@ import com.example.demo.service.TopicService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/topics")
+@RequestMapping("/api/topics")
 @RequiredArgsConstructor
 public class TopicController {
     private final TopicService topicService;

@@ -9,8 +9,8 @@ import com.example.demo.dto.request.LessonRequestDTO;
 import com.example.demo.dto.response.LessonResponseDTO;
 import com.example.demo.entity.LessonEntity;
 import com.example.demo.entity.TopicEntity;
-import com.example.demo.respository.LessonRepository;
-import com.example.demo.respository.TopicRepository;
+import com.example.demo.repository.LessonRepository;
+import com.example.demo.repository.TopicRepository;
 import com.example.demo.service.LessonService;
 
 import lombok.RequiredArgsConstructor;

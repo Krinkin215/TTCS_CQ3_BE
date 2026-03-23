@@ -1,4 +1,4 @@
-package com.example.demo.respository;
+package com.example.demo.repository;
 
 import com.example.demo.entity.LessonEntity;
 import org.springframework.data.jpa.repository.JpaRepository;

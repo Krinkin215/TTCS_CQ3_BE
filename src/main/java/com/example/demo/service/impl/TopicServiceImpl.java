@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import com.example.demo.dto.request.TopicRequestDTO;
 import com.example.demo.dto.response.TopicResponseDTO;
 import com.example.demo.entity.TopicEntity;
-import com.example.demo.respository.TopicRepository;
+import com.example.demo.repository.TopicRepository;
 import com.example.demo.service.TopicService;
 
 import lombok.RequiredArgsConstructor;

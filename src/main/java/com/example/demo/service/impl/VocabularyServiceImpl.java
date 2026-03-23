@@ -9,8 +9,8 @@ import com.example.demo.dto.request.VocabularyRequestDTO;
 import com.example.demo.dto.response.VocabularyResponseDTO;
 import com.example.demo.entity.LessonEntity;
 import com.example.demo.entity.VocabularyEntity;
-import com.example.demo.respository.LessonRepository;
-import com.example.demo.respository.VocabularyRepository;
+import com.example.demo.repository.LessonRepository;
+import com.example.demo.repository.VocabularyRepository;
 import com.example.demo.service.VocabularyService;
 
 import lombok.RequiredArgsConstructor;

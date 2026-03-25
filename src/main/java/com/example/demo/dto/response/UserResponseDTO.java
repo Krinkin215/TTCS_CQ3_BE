@@ -13,12 +13,15 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UserResponseDTO {
-
+    private Long userId;
     private String fullName;
+    private String username;
     private String email;
     private LocalDate dateOfBirth;
-    private Integer totalScore;
-    private Integer rank;
     private String role;
     private LocalDateTime createdAt;
+
+    //tính toán, sinh ra từ bảng khác
+    private Integer totalScore;
+    private Integer rank;
 }

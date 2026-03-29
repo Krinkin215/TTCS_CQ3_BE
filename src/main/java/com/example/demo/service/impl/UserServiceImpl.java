@@ -6,12 +6,12 @@ import com.example.demo.entity.UserEntity;
 import com.example.demo.enums.Role;
 import com.example.demo.respository.UserRepository;
 import com.example.demo.entity.UserStreakEntity;
-import com.example.demo.enums.Role;
-import com.example.demo.respository.UserRepository;
 import com.example.demo.respository.UserStreakRepository;
 import com.example.demo.service.UserService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -32,6 +32,8 @@ public class UserServiceImpl implements UserService {
     //Method này chuyển Entity sang DTO, dùng chung cho register và login (toResponseDTO)
     private UserResponseDTO toResponseDTO(UserEntity user) {
         return UserResponseDTO.builder()
+                .username(user.getUsername())
+                .userId(user.getUserId())
                 .fullName(user.getFullName())
                 .email(user.getEmail())
                 .dateOfBirth(user.getDateOfBirth())
@@ -50,7 +52,7 @@ public class UserServiceImpl implements UserService {
     //Ly do tra ve UserResponseDTO la de frontend co the dung duoc du lieu nay ngay khi user dang ki xong
     //Ngoai ra, no ho tro dang nhap ngay; hoac tao mot cao popup chao mung nguoi moi dang ky tai khoan
         if(userRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("Email đã được sử dung trước đây");
+            throw new RuntimeException("Email đã được sử dụng");
         }
 
         if(!request.getPassword().equals(request.getRetypePassword())) {
@@ -59,9 +61,10 @@ public class UserServiceImpl implements UserService {
 
         //Tạo entity từ DTO để lưu vào DB
         UserEntity user = UserEntity.builder()
+                .username(request.getUsername())
                 .fullName(request.getFullName())
                 .email(request.getEmail())
-                .password(passwordEncoder.encode(request.getPassword()))
+                .password(passwordEncoder.encode(request.getPassword())) //Hash password
                 .dateOfBirth(request.getDateOfBirth())
                 .role(Role.USER)  //mặc định là user
                 // .totalScore(0)
@@ -100,9 +103,9 @@ public class UserServiceImpl implements UserService {
 
     @Transactional
     @Override
-    public void changePassword(String email, ChangePasswordDTO request) {
+    public void changePassword(Long userId, ChangePasswordDTO request) {
 
-        UserEntity user = userRepository.findByEmail(email)
+        UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("Người dùng chưa đăng kí tài khoản"));
 
         if(!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
@@ -124,9 +127,9 @@ public class UserServiceImpl implements UserService {
 
     @Transactional
     @Override
-    public UserResponseDTO update(String email, UserUpdateDTO request) {
+    public UserResponseDTO update(Long userId, UserUpdateDTO request) {
 
-        UserEntity user = userRepository.findByEmail(email)
+        UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("Người dùng chưa đăng ký tài khoản"));
         user.setFullName(request.getFullName());
         user.setDateOfBirth(request.getDateOfBirth());
@@ -144,19 +147,20 @@ public class UserServiceImpl implements UserService {
                 .collect(Collectors.toList()); //gom kết quả lại rồi trả về
     }
 
+
     @Override
-    public UserResponseDTO getUserByEmail(String email) {
+    public UserResponseDTO getUserById(Long id) {
+        UserEntity user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User không tồn tại"));
 
-        UserEntity user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Người dùng chưa đăng ký tài khoản"));
         return toResponseDTO(user);
-
     }
 
     @Transactional
     @Override
-    public void deleteUser(String email) {
-        UserEntity user = userRepository.findByEmail(email)
+    @PreAuthorize("hasRole('ADMIN')") //phân quyền admin, user -> chỉ cho phép admin được xoá
+    public void deleteUser(Long userId) {
+        UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("Người dùng chưa đăng ký tài khoản"));
         userRepository.delete(user);
     }

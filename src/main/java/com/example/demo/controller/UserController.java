@@ -8,13 +8,13 @@ import com.example.demo.dto.response.UserResponseDTO;
 import com.example.demo.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Repository;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/user")
+@RequestMapping("/api/users")
 @RequiredArgsConstructor
 public class UserController {
 
@@ -49,17 +49,17 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
 
-    @PutMapping("/{email}/change-password")
-    public ResponseEntity<String> changePassword(@PathVariable String email, @Valid @RequestBody ChangePasswordDTO request) {
+    @PutMapping("/{id}/change-password")
+    public ResponseEntity<String> changePassword(@PathVariable Long id, @Valid @RequestBody ChangePasswordDTO request) {
 
-        userService.changePassword(email, request);
+        userService.changePassword(id, request);
         return ResponseEntity.ok("Đổi mật khẩu thành công");
     }
 
-    @PutMapping("/{email}/update-profile")
-    public ResponseEntity<UserResponseDTO> update(@PathVariable String email, @Valid @RequestBody UserUpdateDTO request) {
+    @PutMapping("/{id}/update-profile")
+    public ResponseEntity<UserResponseDTO> update(@PathVariable Long id, @Valid @RequestBody UserUpdateDTO request) {
 
-        return ResponseEntity.ok(userService.update(email, request));
+        return ResponseEntity.ok(userService.update(id, request));
     }
 
 }

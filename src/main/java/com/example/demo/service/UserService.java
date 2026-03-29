@@ -10,11 +10,11 @@ public interface UserService {
     //Phần này là các chức năng User được quyền
     UserResponseDTO register(UserRegisterDTO request);
     UserResponseDTO login(UserLoginDTO request);
-    void changePassword(String email, ChangePasswordDTO request);
-    UserResponseDTO update(String email, UserUpdateDTO request);
+    void changePassword(Long userId, ChangePasswordDTO request);
+    UserResponseDTO update(Long userId, UserUpdateDTO request);
 
     //Phần này là các chức năng Admin được quyền
     List<UserResponseDTO> getAllUsers();
-    UserResponseDTO getUserByEmail(String email);
-    void deleteUser(String email);
+    UserResponseDTO getUserById(Long userId);
+    void deleteUser(Long userId);
 }

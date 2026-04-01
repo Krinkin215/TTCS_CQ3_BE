@@ -18,7 +18,6 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 public class VocabularyController {
     private final VocabularyService vocabularyService;
-    private final CsvImportService csvImportService;
 
     @PostMapping
     public VocabularyResponseDTO createVocab(@RequestBody VocabularyRequestDTO request){
@@ -46,21 +45,6 @@ public class VocabularyController {
     public void deleteVocab(@PathVariable Long id){
 
         vocabularyService.deleteVocab(id);
-    }
-
-    @PostMapping("/import/topic/{topicId}")
-    public ResponseEntity<String> importCSV(@PathVariable Long topicId, @RequestParam("file") MultipartFile file) {
-
-        if(file.isEmpty() || !file.getOriginalFilename().endsWith(".csv")) {
-            return ResponseEntity.badRequest().body("Không đúng định dạng file csv");
-        }
-        try {
-            String result = csvImportService.importFromCSV(topicId, file);
-            return ResponseEntity.ok(result);
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError()
-                    .body(e.getMessage());
-        }
     }
 
 }

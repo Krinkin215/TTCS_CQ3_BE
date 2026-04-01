@@ -3,6 +3,8 @@ package com.example.demo.service.impl;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import com.example.demo.service.AudioFetchService;
+import com.example.demo.service.CloudinaryService;
 import org.springframework.stereotype.Service;
 
 import com.example.demo.dto.request.VocabularyRequestDTO;
@@ -18,8 +20,11 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor //tạo constructor cho final
 public class VocabularyServiceImpl implements VocabularyService {
+
     private final VocabularyRepository vocabularyRepository;
     private final LessonRepository lessonRepository;
+    private final CloudinaryService cloudinaryService;
+    private final AudioFetchService audioFetchService;
 
     @Override
     public VocabularyResponseDTO createVocab(VocabularyRequestDTO request){
@@ -27,14 +32,26 @@ public class VocabularyServiceImpl implements VocabularyService {
             .orElseThrow(() -> new RuntimeException("Không tìm thấy lesson"));
 
         VocabularyEntity vocab = new VocabularyEntity();
-        vocab.setAudio(request.getAudio());
-        vocab.setExample(request.getExample());
+        //vocab.setAudio(request.getAudio());
         vocab.setLesson(lesson);
-        vocab.setLevel(request.getLevel());
-        vocab.setMeaning(request.getMeaning());
-        vocab.setPronunciation(request.getPronunciation());
         vocab.setWord(request.getWord());
         vocab.setWordType(request.getWordType());
+        vocab.setMeaning(request.getMeaning());
+        vocab.setPronunciation(request.getPronunciation());
+        vocab.setExample(request.getExample());
+        vocab.setLevel(request.getLevel());
+
+        try {
+            // Lấy âm thanh từ Edge TTS
+            byte[] audioBytes = audioFetchService.fetchAudioBytes(request.getWord());
+            // Đẩy lên Cloudinary
+            String audioUrl = cloudinaryService.uploadAudio(audioBytes, request.getWord());
+            // Gắn link vào Database
+            vocab.setAudio(audioUrl);
+        } catch (Exception e) {
+            // Nếu lỗi TTS, cứ lưu từ vựng vào DB nhưng để trống Audio
+            System.err.println("Lỗi sinh audio cho từ " + request.getWord() + ": " + e.getMessage());
+        }
 
         vocab = vocabularyRepository.save(vocab);
 

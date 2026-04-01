@@ -2,14 +2,17 @@ package com.example.demo.service;
 
 import com.example.demo.entity.LessonEntity;
 import com.example.demo.entity.TopicEntity;
+import com.example.demo.entity.UserEntity;
 import com.example.demo.entity.VocabularyEntity;
 import com.example.demo.repository.LessonRepository;
 import com.example.demo.repository.TopicRepository;
+import com.example.demo.repository.UserRepository;
 import com.example.demo.repository.VocabularyRepository;
 import com.opencsv.CSVReader;
 import com.opencsv.CSVReaderBuilder;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -31,6 +34,7 @@ public class CsvImportService {
     private final LessonRepository lessonRepository;
     private final CloudinaryService cloudinaryService;
     private final AudioFetchService audioFetchService;
+    private final UserRepository userRepository;
 
     @Transactional
     public String importFromCSV(Long topicId, MultipartFile file) throws Exception {
@@ -38,8 +42,8 @@ public class CsvImportService {
         TopicEntity topic = topicRepository.findById(topicId)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy topic khớp với id đã nhập"));
 
-        LessonEntity lesson = lessonRepository.findById(topicId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy topic"));
+//        LessonEntity lesson = lessonRepository.findById(topicId)
+//                .orElseThrow(() -> new RuntimeException("Không tìm thấy topic"));
 
         BufferedReader reader = new BufferedReader(
                 new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8)
@@ -90,11 +94,11 @@ public class CsvImportService {
                                 newLesson.setDifficulty(1);
                                 return lessonRepository.save(newLesson);
                             });
-                    lessonCache.put(lessonName, lesson);
+                    lessonCache.put(lessonName, lessonEntity);
                 }
 
                 //Kiểm tra từ vựng đã tồn tại chưa
-                VocabularyEntity vocab = vocabularyRepository.findByWordAndLesson(word, lesson)
+                VocabularyEntity vocab = vocabularyRepository.findByWordAndLesson(word, lessonEntity)
                         .orElse(new VocabularyEntity());
 
                 //Tạo audio nếu chưa có
@@ -117,7 +121,7 @@ public class CsvImportService {
 //                            + word + "' - " + e.getMessage());
 //                }
 
-                vocab.setLesson(lesson);
+                vocab.setLesson(lessonEntity);
                 vocab.setWord(word);
                 vocab.setWordType(wordType);
                 vocab.setMeaning(meaning);
@@ -125,6 +129,10 @@ public class CsvImportService {
                 vocab.setExample(example);
                 vocab.setLevel(level);
                 //vocab.setAudio(audioUrl);
+                // Lấy tên/ID của người đang gọi API từ SecurityContext
+//                String currentUser = SecurityContextHolder.getContext().getAuthentication().getName();
+//                UserEntity user = userRepository.findByUsername(currentUser).orElseThrow();
+                vocab.setCreateBy(1L);
 
                 vocabList.add(vocab);
 

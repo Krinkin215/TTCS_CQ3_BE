@@ -44,4 +44,7 @@ public class VocabularyEntity {
 
     @Column(name = "level")
     private Integer level;
+
+    @Column(name = "create_by")
+    private Integer createBy;
 }

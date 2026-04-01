@@ -30,6 +30,7 @@ public class TopicController {
 
     @GetMapping
     public List<TopicResponseDTO> getAllTopics(){
+
         return topicService.getAllTopics();
     }
 

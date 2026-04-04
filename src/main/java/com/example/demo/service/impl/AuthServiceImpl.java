@@ -36,13 +36,15 @@ public class AuthServiceImpl implements AuthService {
 //        if (userRepository.existsByUsername(request.getUsername()))
 //            throw new RuntimeException("Username đã được sử dụng");
 
+        // Tự tạo username từ phần trước @ của email (vd: "test@gmail.com" → "test")
+        String username = request.getEmail().split("@")[0];
+
         UserEntity user = UserEntity.builder()
-                //.username(request.getUsername())
+                .username(username)
                 .fullName(request.getFullName())
                 .email(request.getEmail())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .dateOfBirth(request.getDateOfBirth())
-//                .role(UserEntity.Role.USER)
                 .build();
         userRepository.save(user);
 

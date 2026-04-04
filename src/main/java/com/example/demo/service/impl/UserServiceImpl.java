@@ -3,16 +3,22 @@ package com.example.demo.service.impl;
 import com.example.demo.dto.request.*;
 import com.example.demo.dto.response.UserResponseDTO;
 import com.example.demo.entity.UserEntity;
+import com.example.demo.entity.UserVocabProgressEntity;
+import com.example.demo.entity.VocabularyEntity;
 import com.example.demo.enums.Role;
+import com.example.demo.enums.VocabStatus;
 import com.example.demo.repository.UserRepository;
 import com.example.demo.entity.UserStreakEntity;
 import com.example.demo.repository.UserStreakRepository;
+import com.example.demo.repository.UserVocabProgressRepository;
+import com.example.demo.repository.VocabularyRepository;
 import com.example.demo.service.UserService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -23,6 +29,8 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final UserStreakRepository userStreakRepository;
     private final PasswordEncoder passwordEncoder;
+    private final VocabularyRepository vocabularyRepository;
+    private final UserVocabProgressRepository userVocabProgressRepository;
 
     //PasswordEncoder la bean khai bao trong SecurityConfig
     //Dung BCrypt de hash password, khong luu mat khau that vao DB
@@ -143,9 +151,9 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public UserResponseDTO getUserByEmail(String email) {
+    public UserResponseDTO getUserById(Long id) {
 
-        UserEntity user = userRepository.findByEmail(email)
+        UserEntity user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Người dùng chưa đăng ký tài khoản"));
         return toResponseDTO(user);
 
@@ -153,9 +161,54 @@ public class UserServiceImpl implements UserService {
 
     @Transactional
     @Override
-    public void deleteUser(String email) {
-        UserEntity user = userRepository.findByEmail(email)
+    public void deleteUser(Long id) {
+        UserEntity user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Người dùng chưa đăng ký tài khoản"));
         userRepository.delete(user);
+    }
+
+    @Transactional
+    @Override
+    public void updateVocabProgress(String email, VocabProgressRequestDTO request) {
+
+        UserEntity user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng"));
+
+        VocabularyEntity vocab = vocabularyRepository.findById(request.getVocabId())
+                .orElseThrow(() -> new RuntimeException("Không tim thấy từ vựng này"));
+
+        UserVocabProgressEntity progress = userVocabProgressRepository
+                .findByUser_EmailAndVocab_VocabId(email, request.getVocabId())
+                .orElse(new UserVocabProgressEntity());
+
+        if(progress.getId() == null) {
+            progress.setUser(user);
+            progress.setVocab(vocab);
+            progress.setCorrect(0);
+            progress.setIncorrect(0);
+        }
+
+        if(request.getIsCorrect()) {
+            progress.setCorrect(progress.getCorrect() + 1);
+        } else {
+            progress.setIncorrect(progress.getIncorrect() + 1);
+        }
+
+        //Tính toán tỉ lệ nhớ từ vựng
+        int totalAttempts = progress.getCorrect() + progress.getIncorrect();
+        float rememberRate = ((float) progress.getCorrect() / totalAttempts) * 100;
+        progress.setRememberRate(rememberRate);
+
+        //Phân loại trạng thái từ vựng
+        if(rememberRate >= 80 && totalAttempts > 3) {
+            progress.setStatus(VocabStatus.MASTERED);
+        } else if(rememberRate <= 40 && totalAttempts > 2) {
+            progress.setStatus(VocabStatus.NEW);
+        } else {
+            progress.setStatus(VocabStatus.LEARNING);
+        }
+
+        progress.setLastLearn(LocalDateTime.now());
+        userVocabProgressRepository.save(progress);
     }
 }

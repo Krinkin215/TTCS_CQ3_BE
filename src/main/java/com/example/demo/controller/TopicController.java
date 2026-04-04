@@ -2,7 +2,10 @@ package com.example.demo.controller;
 
 import java.util.List;
 
+import com.example.demo.dto.response.VocabularyResponseDTO;
 import com.example.demo.service.CsvImportService;
+import com.example.demo.service.VocabularyService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,31 +23,36 @@ public class TopicController {
 
     private final TopicService topicService;
     private final CsvImportService csvImportService;
+    private final VocabularyService vocabularyService;
 
     @PostMapping
-    public TopicResponseDTO createTopic(@RequestBody TopicRequestDTO request){
-        return topicService.createTopic(request);
+    public ResponseEntity<TopicResponseDTO> createTopic(@RequestBody TopicRequestDTO request){
+        return ResponseEntity.status(HttpStatus.CREATED).body(topicService.createTopic(request));
     }
 
     @GetMapping
-    public List<TopicResponseDTO> getAllTopics(){
+    public ResponseEntity<List<TopicResponseDTO>> getAllTopics(){
 
-        return topicService.getAllTopics();
+        return ResponseEntity.ok(topicService.getAllTopics());
     }
 
     @GetMapping("/{id}")
-    public TopicResponseDTO getTopicById(@PathVariable Long id){
-        return topicService.getTopicById(id);
+    public ResponseEntity<TopicResponseDTO> getTopicById(@PathVariable Long id){
+
+        return ResponseEntity.ok(topicService.getTopicById(id));
     }
 
     @PutMapping("/{id}")
-    public TopicResponseDTO updateTopic(@PathVariable Long id, @RequestBody TopicRequestDTO request){
-        return topicService.updateTopic(id, request);
+    public ResponseEntity<TopicResponseDTO> updateTopic(@PathVariable Long id, @RequestBody TopicRequestDTO request){
+
+        return ResponseEntity.ok(topicService.updateTopic(id, request));
     }
 
     @DeleteMapping("/{id}")
-    public void deleteTopic(@PathVariable Long id){
+    public ResponseEntity<Void> deleteTopic(@PathVariable Long id){
+
         topicService.deleteTopic(id);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{topicId}/vocabularies/import")
@@ -60,5 +68,10 @@ public class TopicController {
             return ResponseEntity.internalServerError()
                     .body(e.getMessage());
         }
+    }
+
+    @GetMapping("/{id}/vocabularies")
+    public ResponseEntity<List<VocabularyResponseDTO>> getVocabsByTopicId(@PathVariable("id") Long topicId) {
+        return ResponseEntity.ok(vocabularyService.getVocabsByTopicId(topicId));
     }
 }

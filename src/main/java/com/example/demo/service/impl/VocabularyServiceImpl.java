@@ -70,20 +70,18 @@ public class VocabularyServiceImpl implements VocabularyService {
     }
 
     @Override
-    public List<VocabularyResponseDTO> getAllVocabs(){
-        List<VocabularyEntity> vocabs = vocabularyRepository.findAll();
+    public List<VocabularyResponseDTO> getVocabsByLessonId(Long lessonId){
+        List<VocabularyEntity> vocabs = vocabularyRepository.findByLesson_LessonId(lessonId);
         return vocabs.stream()
                 .map(vocab -> VocabularyResponseDTO.builder()
                         .vocabId(vocab.getVocabId())
+                        .word(vocab.getWord())
+                        .wordType(vocab.getWordType())
+                        .meaning(vocab.getMeaning())
+                        .pronunciation(vocab.getPronunciation())
                         .audio(vocab.getAudio())
                         .example(vocab.getExample())
                         .level(vocab.getLevel())
-                        .meaning(vocab.getMeaning())
-                        .pronunciation(vocab.getPronunciation())
-                        .lessonId(vocab.getLesson().getLessonId())
-                        .lessonName(vocab.getLesson().getLessonName())
-                        .word(vocab.getWord())
-                        .wordType(vocab.getWordType())
                         .build())
                 .collect(Collectors.toList());
     }
@@ -141,6 +139,27 @@ public class VocabularyServiceImpl implements VocabularyService {
 
     @Override
     public void deleteVocab(Long id){
+
         vocabularyRepository.deleteById(id);
     }
+
+    @Override
+    public List<VocabularyResponseDTO> getVocabsByTopicId(Long topicId) {
+
+        List<VocabularyEntity> res = vocabularyRepository.findByLesson_Topic_TopicId(topicId);
+
+        return res.stream()
+                .map(entity -> VocabularyResponseDTO.builder()
+                        .vocabId(entity.getVocabId())
+                        .word(entity.getWord())
+                        .wordType(entity.getWordType())
+                        .meaning(entity.getMeaning())
+                        .pronunciation(entity.getPronunciation())
+                        .example(entity.getExample())
+                        .audio(entity.getAudio())
+                        .level(entity.getLevel())
+                        .build())
+                .collect(Collectors.toList());
+    }
 }
+

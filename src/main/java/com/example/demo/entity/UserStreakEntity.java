@@ -24,6 +24,7 @@ public class UserStreakEntity {
     @OneToOne
     @MapsId
     @JoinColumn(name = "user_id")
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private UserEntity user;
 
     @Column(name = "current_streak")

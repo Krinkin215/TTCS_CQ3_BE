@@ -13,8 +13,10 @@ public interface UserService {
     void changePassword(String email, ChangePasswordDTO request);
     UserResponseDTO update(String email, UserUpdateDTO request);
 
+    void updateVocabProgress(String email, VocabProgressRequestDTO request);
+
     //Phần này là các chức năng Admin được quyền
     List<UserResponseDTO> getAllUsers();
-    UserResponseDTO getUserByEmail(String email);
-    void deleteUser(String email);
+    UserResponseDTO getUserById(Long id);
+    void deleteUser(Long id);
 }

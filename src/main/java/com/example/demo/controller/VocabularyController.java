@@ -3,6 +3,7 @@ package com.example.demo.controller;
 import java.util.List;
 
 import com.example.demo.service.CsvImportService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,31 +21,29 @@ public class VocabularyController {
     private final VocabularyService vocabularyService;
 
     @PostMapping
-    public VocabularyResponseDTO createVocab(@RequestBody VocabularyRequestDTO request){
-        return vocabularyService.createVocab(request);
+    public ResponseEntity<VocabularyResponseDTO> createVocab(@RequestBody VocabularyRequestDTO request){
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(vocabularyService.createVocab(request));
     }
 
-    @GetMapping
-    public List<VocabularyResponseDTO> getAllVocabs(){
-
-        return vocabularyService.getAllVocabs();
-    }
 
     @GetMapping("/{id}")
-    public VocabularyResponseDTO getVocabById(@PathVariable Long id){
+    public ResponseEntity<VocabularyResponseDTO> getVocabById(@PathVariable Long id){
 
-        return vocabularyService.getVocabById(id);
+        return ResponseEntity.ok(vocabularyService.getVocabById(id));
     }
 
     @PutMapping("/{id}")
-    public VocabularyResponseDTO updateVocab(@PathVariable Long id, @RequestBody VocabularyRequestDTO request){
-        return vocabularyService.updateVocab(id, request);
+    public ResponseEntity<VocabularyResponseDTO> updateVocab(@PathVariable Long id, @RequestBody VocabularyRequestDTO request){
+
+        return ResponseEntity.ok(vocabularyService.updateVocab(id, request));
     }
 
     @DeleteMapping("/{id}")
-    public void deleteVocab(@PathVariable Long id){
+    public ResponseEntity<Void> deleteVocab(@PathVariable Long id){
 
         vocabularyService.deleteVocab(id);
+        return ResponseEntity.noContent().build();
     }
 
 }

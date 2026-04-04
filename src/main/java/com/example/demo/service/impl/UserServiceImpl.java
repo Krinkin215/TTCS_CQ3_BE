@@ -2,6 +2,7 @@ package com.example.demo.service.impl;
 
 import com.example.demo.dto.request.*;
 import com.example.demo.dto.response.UserResponseDTO;
+import com.example.demo.dto.response.VocabularyResponseDTO;
 import com.example.demo.entity.UserEntity;
 import com.example.demo.entity.UserVocabProgressEntity;
 import com.example.demo.entity.VocabularyEntity;
@@ -18,7 +19,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import javax.sound.midi.VoiceStatus;
+import java.lang.reflect.Array;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -177,6 +181,7 @@ public class UserServiceImpl implements UserService {
         VocabularyEntity vocab = vocabularyRepository.findById(request.getVocabId())
                 .orElseThrow(() -> new RuntimeException("Không tim thấy từ vựng này"));
 
+        //Tìm xem trong quá khứ User đã từng học từ này chưa
         UserVocabProgressEntity progress = userVocabProgressRepository
                 .findByUser_EmailAndVocab_VocabId(email, request.getVocabId())
                 .orElse(new UserVocabProgressEntity());
@@ -188,6 +193,7 @@ public class UserServiceImpl implements UserService {
             progress.setIncorrect(0);
         }
 
+        //Cộng điểm khi trả lời đúng
         if(request.getIsCorrect()) {
             progress.setCorrect(progress.getCorrect() + 1);
         } else {
@@ -200,15 +206,46 @@ public class UserServiceImpl implements UserService {
         progress.setRememberRate(rememberRate);
 
         //Phân loại trạng thái từ vựng
-        if(rememberRate >= 80 && totalAttempts > 3) {
+        if(rememberRate >= 80 && totalAttempts >= 5) {
             progress.setStatus(VocabStatus.MASTERED);
-        } else if(rememberRate <= 40 && totalAttempts > 2) {
-            progress.setStatus(VocabStatus.NEW);
-        } else {
+        } else if(rememberRate <= 40 && totalAttempts >= 3) {
+            progress.setStatus(VocabStatus.REVIEW);
+        } else if(totalAttempts >= 1){
             progress.setStatus(VocabStatus.LEARNING);
-        }
+        } //Trạng thái NEW sẽ có sẵn khi bắt đầu vào học
 
+        //Lưu lại thời gian học cuối
         progress.setLastLearn(LocalDateTime.now());
         userVocabProgressRepository.save(progress);
+    }
+
+    @Override
+    public List<VocabularyResponseDTO> getVocabsForReview(String email) {
+
+        //Lấy những từ đang trong trạng thái chưa master
+        List<VocabStatus> statuses = Arrays.asList(
+                VocabStatus.REVIEW, //Từ hay quên, dễ quên
+                VocabStatus.LEARNING //Từ đang học dở
+        ); // Trạng thái NEW sẽ được lấy từ API "Học bài mới" (theo Lesson/Topic)
+
+        //Lấy danh sách từ cần ôn luyện
+        List<UserVocabProgressEntity> review = userVocabProgressRepository
+                .findByUser_EmailAndStatusInOrderByLastLearnAsc(email, statuses);
+
+        return review.stream()
+                .map(progress -> {
+                        VocabularyEntity entity = progress.getVocab();
+                        return VocabularyResponseDTO.builder()
+                                .vocabId(entity.getVocabId())
+                                .word(entity.getWord())
+                                .wordType(entity.getWordType())
+                                .meaning(entity.getMeaning())
+                                .pronunciation(entity.getPronunciation())
+                                .example(entity.getExample())
+                                .audio(entity.getAudio())
+                                .level(entity.getLevel())
+                                .build();
+                })
+                .collect(Collectors.toList());
     }
 }

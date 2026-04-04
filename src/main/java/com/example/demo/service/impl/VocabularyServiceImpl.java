@@ -26,6 +26,21 @@ public class VocabularyServiceImpl implements VocabularyService {
     private final CloudinaryService cloudinaryService;
     private final AudioFetchService audioFetchService;
 
+    // Build sẵn hàm trả về
+    private VocabularyResponseDTO toResponseDTO(VocabularyEntity vocab) {
+        return VocabularyResponseDTO.builder()
+                .vocabId(vocab.getVocabId())
+                .word(vocab.getWord())
+                .wordType(vocab.getWordType())
+                .meaning(vocab.getMeaning())
+                .pronunciation(vocab.getPronunciation())
+                .example(vocab.getExample())
+                .audio(vocab.getAudio())
+                .level(vocab.getLevel())
+                .build();
+    }
+
+
     @Override
     public VocabularyResponseDTO createVocab(VocabularyRequestDTO request){
         LessonEntity lesson = lessonRepository.findById(request.getLessonId())
@@ -71,18 +86,22 @@ public class VocabularyServiceImpl implements VocabularyService {
 
     @Override
     public List<VocabularyResponseDTO> getVocabsByLessonId(Long lessonId){
-        List<VocabularyEntity> vocabs = vocabularyRepository.findByLesson_LessonId(lessonId);
-        return vocabs.stream()
-                .map(vocab -> VocabularyResponseDTO.builder()
-                        .vocabId(vocab.getVocabId())
-                        .word(vocab.getWord())
-                        .wordType(vocab.getWordType())
-                        .meaning(vocab.getMeaning())
-                        .pronunciation(vocab.getPronunciation())
-                        .audio(vocab.getAudio())
-                        .example(vocab.getExample())
-                        .level(vocab.getLevel())
-                        .build())
+//        List<VocabularyEntity> vocabs = vocabularyRepository.findByLesson_LessonId(lessonId);
+//        return vocabs.stream()
+//                .map(vocab -> VocabularyResponseDTO.builder()
+//                        .vocabId(vocab.getVocabId())
+//                        .word(vocab.getWord())
+//                        .wordType(vocab.getWordType())
+//                        .meaning(vocab.getMeaning())
+//                        .pronunciation(vocab.getPronunciation())
+//                        .audio(vocab.getAudio())
+//                        .example(vocab.getExample())
+//                        .level(vocab.getLevel())
+//                        .build())
+//                .collect(Collectors.toList());
+        return vocabularyRepository.findByLesson_LessonId(lessonId)
+                .stream()
+                .map(this::toResponseDTO)
                 .collect(Collectors.toList());
     }
 
@@ -148,6 +167,7 @@ public class VocabularyServiceImpl implements VocabularyService {
 
         List<VocabularyEntity> res = vocabularyRepository.findByLesson_Topic_TopicId(topicId);
 
+        //Map Entity chặn data dư thừa trước khi gửi về DTO
         return res.stream()
                 .map(entity -> VocabularyResponseDTO.builder()
                         .vocabId(entity.getVocabId())

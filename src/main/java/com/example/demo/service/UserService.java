@@ -2,6 +2,7 @@ package com.example.demo.service;
 
 import com.example.demo.dto.request.*;
 import com.example.demo.dto.response.UserResponseDTO;
+import com.example.demo.dto.response.VocabularyResponseDTO;
 
 import java.util.List;
 
@@ -13,10 +14,14 @@ public interface UserService {
     void changePassword(String email, ChangePasswordDTO request);
     UserResponseDTO update(String email, UserUpdateDTO request);
 
-    void updateVocabProgress(String email, VocabProgressRequestDTO request);
-
     //Phần này là các chức năng Admin được quyền
     List<UserResponseDTO> getAllUsers();
     UserResponseDTO getUserById(Long id);
     void deleteUser(Long id);
+
+    //Cập nhật tiến trình học
+    void updateVocabProgress(String email, VocabProgressRequestDTO request);
+
+    //Lấy danh sách flashcard mang ra ôn tập
+    List<VocabularyResponseDTO> getVocabsForReview(String email);
 }

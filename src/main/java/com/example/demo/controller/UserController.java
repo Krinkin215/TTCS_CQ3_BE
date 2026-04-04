@@ -2,6 +2,7 @@ package com.example.demo.controller;
 
 import com.example.demo.dto.request.*;
 import com.example.demo.dto.response.UserResponseDTO;
+import com.example.demo.dto.response.VocabularyResponseDTO;
 import com.example.demo.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -9,6 +10,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/user")
@@ -69,5 +72,11 @@ public class UserController {
         String email = authentication.getName();
         userService.updateVocabProgress(email, request);
         return ResponseEntity.ok("Đã lưu tiến trình học thành công");
+    }
+
+    @GetMapping("/me/vocab-review")
+    public ResponseEntity<List<VocabularyResponseDTO>> getVocabsForReview(Authentication authentication) {
+        String email = authentication.getName();
+        return ResponseEntity.ok(userService.getVocabsForReview(email));
     }
 }

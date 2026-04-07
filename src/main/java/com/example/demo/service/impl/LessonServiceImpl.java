@@ -12,6 +12,7 @@ import com.example.demo.entity.TopicEntity;
 import com.example.demo.repository.LessonRepository;
 import com.example.demo.repository.TopicRepository;
 import com.example.demo.service.LessonService;
+import com.example.demo.exception.NotFoundException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -24,7 +25,7 @@ public class LessonServiceImpl implements LessonService {
     @Override
     public LessonResponseDTO createLesson(LessonRequestDTO request){
         TopicEntity topic = topicRepository.findById(request.getTopicId())
-            .orElseThrow(() -> new RuntimeException("Không tìm thấy topic"));
+            .orElseThrow(() -> new NotFoundException("Không tìm thấy topic"));
 
         LessonEntity lesson = new LessonEntity();
         lesson.setLessonName(request.getLessonName());
@@ -61,7 +62,7 @@ public class LessonServiceImpl implements LessonService {
     @Override 
     public LessonResponseDTO getLessonById(Long id){
         LessonEntity lesson = lessonRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Không tìm thấy lesson"));
+            .orElseThrow(() -> new NotFoundException("Không tìm thấy lesson"));
         return LessonResponseDTO.builder()
                 .lessonId(lesson.getLessonId())
                 .lessonName(lesson.getLessonName())
@@ -75,9 +76,9 @@ public class LessonServiceImpl implements LessonService {
     @Override
     public LessonResponseDTO updateLesson(Long id, LessonRequestDTO request){
         LessonEntity lesson = lessonRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Không tìm thấy lesson"));
+            .orElseThrow(() -> new NotFoundException("Không tìm thấy lesson"));
         TopicEntity topic = topicRepository.findById(request.getTopicId())
-            .orElseThrow(() -> new RuntimeException("Không tìm thấy topic"));
+            .orElseThrow(() -> new NotFoundException("Không tìm thấy topic"));
 
         lesson.setLessonName(request.getLessonName());
         lesson.setDifficulty(request.getDifficulty());

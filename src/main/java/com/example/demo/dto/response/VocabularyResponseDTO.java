@@ -1,5 +1,6 @@
 package com.example.demo.dto.response;
 
+import com.example.demo.enums.VocabLevel;
 import lombok.Builder;
 import lombok.Data;
 
@@ -17,5 +18,5 @@ public class VocabularyResponseDTO {
     private String pronunciation;
     private String example;
     private String audio;
-    private Integer level;
+    private VocabLevel level;
 }

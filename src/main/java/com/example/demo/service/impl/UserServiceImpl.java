@@ -14,6 +14,7 @@ import com.example.demo.repository.UserStreakRepository;
 import com.example.demo.repository.UserVocabProgressRepository;
 import com.example.demo.repository.VocabularyRepository;
 import com.example.demo.service.UserService;
+import com.example.demo.exception.NotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -60,11 +61,11 @@ public class UserServiceImpl implements UserService {
     //Ly do tra ve UserResponseDTO la de frontend co the dung duoc du lieu nay ngay khi user dang ki xong
     //Ngoai ra, no ho tro dang nhap ngay; hoac tao mot cao popup chao mung nguoi moi dang ky tai khoan
         if(userRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("Email đã được sử dung trước đây");
+            throw new IllegalArgumentException("Email đã được sử dung trước đây");
         }
 
         if(!request.getPassword().equals(request.getRetypePassword())) {
-            throw new RuntimeException("Mật khẩu nhập lại không khớp");
+            throw new IllegalArgumentException("Mật khẩu nhập lại không khớp");
         }
 
         //Tạo entity từ DTO để lưu vào DB
@@ -99,10 +100,10 @@ public class UserServiceImpl implements UserService {
     public UserResponseDTO login(UserLoginDTO request) {
 
         UserEntity user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("Email sai hoặc mật khẩu không chính xác"));
+                .orElseThrow(() -> new NotFoundException("Email sai hoặc mật khẩu không chính xác"));
 
         if(!passwordEncoder.matches(request.getPassword(), user.getPassword())) { //Cai nay khong dung equals() duoc vi password da duoc ma hoa
-            throw new RuntimeException("Email hoặc mật khẩu không chính xác");
+            throw new IllegalArgumentException("Email hoặc mật khẩu không chính xác");
         }
 
         return toResponseDTO(user);
@@ -113,19 +114,19 @@ public class UserServiceImpl implements UserService {
     public void changePassword(String email, ChangePasswordDTO request) {
 
         UserEntity user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Người dùng chưa đăng kí tài khoản"));
+                .orElseThrow(() -> new NotFoundException("Người dùng chưa đăng kí tài khoản"));
 
         if(!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
-            throw new RuntimeException("Mật khẩu hiện tại chưa chính xác");
+            throw new IllegalArgumentException("Mật khẩu hiện tại chưa chính xác");
         }
 
         if(!request.getNewPassword().equals(request.getRetypePassword())) {
-            throw new RuntimeException("Mật khẩu nhập lại không khớp");
+            throw new IllegalArgumentException("Mật khẩu nhập lại không khớp");
         }
 
         //Lưu ý: Chỗ này phải viết theo quy định: plaintext(mk nhập vào) trước, rồi mới đến mk lấy từ DB
         if(passwordEncoder.matches(request.getNewPassword(), user.getPassword())) {
-            throw new RuntimeException("Mật khẩu mới không được trùng với mật khẩu cũ");
+            throw new IllegalArgumentException("Mật khẩu mới không được trùng với mật khẩu cũ");
         }
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
@@ -137,7 +138,7 @@ public class UserServiceImpl implements UserService {
     public UserResponseDTO update(String email, UserUpdateDTO request) {
 
         UserEntity user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Người dùng chưa đăng ký tài khoản"));
+                .orElseThrow(() -> new NotFoundException("Người dùng chưa đăng ký tài khoản"));
         user.setFullName(request.getFullName());
         user.setDateOfBirth(request.getDateOfBirth());
 
@@ -158,7 +159,7 @@ public class UserServiceImpl implements UserService {
     public UserResponseDTO getUserById(Long id) {
 
         UserEntity user = userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Người dùng chưa đăng ký tài khoản"));
+                .orElseThrow(() -> new NotFoundException("Người dùng chưa đăng ký tài khoản"));
         return toResponseDTO(user);
 
     }
@@ -167,7 +168,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public void deleteUser(Long id) {
         UserEntity user = userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Người dùng chưa đăng ký tài khoản"));
+                .orElseThrow(() -> new NotFoundException("Người dùng chưa đăng ký tài khoản"));
         userRepository.delete(user);
     }
 
@@ -176,10 +177,10 @@ public class UserServiceImpl implements UserService {
     public void updateVocabProgress(String email, VocabProgressRequestDTO request) {
 
         UserEntity user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng"));
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy người dùng"));
 
         VocabularyEntity vocab = vocabularyRepository.findById(request.getVocabId())
-                .orElseThrow(() -> new RuntimeException("Không tim thấy từ vựng này"));
+                .orElseThrow(() -> new NotFoundException("Không tim thấy từ vựng này"));
 
         //Tìm xem trong quá khứ User đã từng học từ này chưa
         UserVocabProgressEntity progress = userVocabProgressRepository

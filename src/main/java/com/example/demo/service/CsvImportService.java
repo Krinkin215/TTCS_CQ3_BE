@@ -1,4 +1,5 @@
 package com.example.demo.service;
+import com.example.demo.enums.VocabLevel;
 
 import com.example.demo.entity.LessonEntity;
 import com.example.demo.entity.TopicEntity;
@@ -15,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import com.example.demo.exception.NotFoundException;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -40,7 +42,7 @@ public class CsvImportService {
     public String importFromCSV(Long topicId, MultipartFile file) throws Exception {
 
         TopicEntity topic = topicRepository.findById(topicId)
-                .orElseThrow(() -> new RuntimeException("Không tìm thấy topic khớp với id đã nhập"));
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy topic khớp với id đã nhập"));
 
 //        LessonEntity lesson = lessonRepository.findById(topicId)
 //                .orElseThrow(() -> new RuntimeException("Không tìm thấy topic"));
@@ -76,7 +78,8 @@ public class CsvImportService {
                 String meaning = line[3].trim();
                 String pronunciation = line[4].trim();
                 String example = line[5].trim();
-                int level = Integer.parseInt(line[6].trim());
+                //int level = Integer.parseInt(line[6].trim());
+                VocabLevel level = VocabLevel.valueOf(line[6].trim().toUpperCase());
 
                 if (word.isBlank() || meaning.isBlank() || lessonName.isBlank()) {
                     errors.add("Dòng " + lineNum + ": word/meaning không được trống");

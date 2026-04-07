@@ -10,6 +10,7 @@ import com.example.demo.repository.UserStreakRepository;
 import com.example.demo.security.CustomUserDetails;
 import com.example.demo.security.JwtUtil;
 import com.example.demo.service.AuthService;
+import com.example.demo.exception.NotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -32,7 +33,7 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public AuthResponse register(UserRegisterDTO request) {
         if (userRepository.existsByEmail(request.getEmail()))
-            throw new RuntimeException("Email đã được sử dụng");
+            throw new IllegalArgumentException("Email đã được sử dụng");
 //        if (userRepository.existsByUsername(request.getUsername()))
 //            throw new RuntimeException("Username đã được sử dụng");
 
@@ -72,10 +73,10 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponse refreshToken(String refreshToken) {
         String email = jwtUtil.extractUsername(refreshToken);
         UserEntity user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("User không tồn tại"));
+                .orElseThrow(() -> new NotFoundException("User không tồn tại"));
         CustomUserDetails userDetails = new CustomUserDetails(user);
         if (!jwtUtil.isTokenValid(refreshToken, userDetails))
-            throw new RuntimeException("Refresh token không hợp lệ");
+            throw new IllegalArgumentException("Refresh token không hợp lệ");
         return buildAuthResponse(userDetails, user);
     }
 

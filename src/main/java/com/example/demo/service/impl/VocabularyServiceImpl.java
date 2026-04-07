@@ -14,6 +14,7 @@ import com.example.demo.entity.VocabularyEntity;
 import com.example.demo.repository.LessonRepository;
 import com.example.demo.repository.VocabularyRepository;
 import com.example.demo.service.VocabularyService;
+import com.example.demo.exception.NotFoundException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -44,7 +45,7 @@ public class VocabularyServiceImpl implements VocabularyService {
     @Override
     public VocabularyResponseDTO createVocab(VocabularyRequestDTO request){
         LessonEntity lesson = lessonRepository.findById(request.getLessonId())
-            .orElseThrow(() -> new RuntimeException("Không tìm thấy lesson"));
+            .orElseThrow(() -> new NotFoundException("Không tìm thấy lesson"));
 
         VocabularyEntity vocab = new VocabularyEntity();
         //vocab.setAudio(request.getAudio());
@@ -108,7 +109,7 @@ public class VocabularyServiceImpl implements VocabularyService {
     @Override
     public VocabularyResponseDTO getVocabById(Long id){
         VocabularyEntity vocab = vocabularyRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Không tìm thấy vocabulary"));
+            .orElseThrow(() -> new NotFoundException("Không tìm thấy vocabulary"));
 
         return VocabularyResponseDTO.builder()
                 .vocabId(vocab.getVocabId())
@@ -127,9 +128,9 @@ public class VocabularyServiceImpl implements VocabularyService {
     @Override
     public VocabularyResponseDTO updateVocab(Long id, VocabularyRequestDTO request){
         VocabularyEntity vocab = vocabularyRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Không tìm thấy vocabulary"));
+            .orElseThrow(() -> new NotFoundException("Không tìm thấy vocabulary"));
         LessonEntity lesson = lessonRepository.findById(request.getLessonId())
-            .orElseThrow(() -> new RuntimeException("Không tìm thấy lesson"));
+            .orElseThrow(() -> new NotFoundException("Không tìm thấy lesson"));
         
         vocab.setAudio(request.getAudio());
         vocab.setExample(request.getExample());

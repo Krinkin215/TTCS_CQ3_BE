@@ -1,5 +1,7 @@
 package com.example.demo.entity;
 
+import com.example.demo.enums.VocabLevel;
+
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -42,8 +44,9 @@ public class VocabularyEntity {
     @Column(name = "audio")
     private String audio;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "level")
-    private Integer level;
+    private VocabLevel level;
 
     @Column(name = "create_by")
     private Long createBy;

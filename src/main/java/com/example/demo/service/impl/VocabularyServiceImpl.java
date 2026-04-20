@@ -3,7 +3,6 @@ package com.example.demo.service.impl;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import com.example.demo.service.AudioFetchService;
 import com.example.demo.service.CloudinaryService;
 import org.springframework.stereotype.Service;
 
@@ -25,7 +24,6 @@ public class VocabularyServiceImpl implements VocabularyService {
     private final VocabularyRepository vocabularyRepository;
     private final LessonRepository lessonRepository;
     private final CloudinaryService cloudinaryService;
-    private final AudioFetchService audioFetchService;
 
     // Build sẵn hàm trả về
     private VocabularyResponseDTO toResponseDTO(VocabularyEntity vocab) {
@@ -57,17 +55,8 @@ public class VocabularyServiceImpl implements VocabularyService {
         vocab.setExample(request.getExample());
         vocab.setLevel(request.getLevel());
 
-        try {
-            // Lấy âm thanh từ Edge TTS
-            byte[] audioBytes = audioFetchService.fetchAudioBytes(request.getWord());
-            // Đẩy lên Cloudinary
-            String audioUrl = cloudinaryService.uploadAudio(audioBytes, request.getWord());
-            // Gắn link vào Database
-            vocab.setAudio(audioUrl);
-        } catch (Exception e) {
-            // Nếu lỗi TTS, cứ lưu từ vựng vào DB nhưng để trống Audio
-            System.err.println("Lỗi sinh audio cho từ " + request.getWord() + ": " + e.getMessage());
-        }
+        // Audio generation now handled by Frontend
+        vocab.setAudio(null);
 
         vocab = vocabularyRepository.save(vocab);
 

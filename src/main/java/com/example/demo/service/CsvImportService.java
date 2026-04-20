@@ -35,7 +35,6 @@ public class CsvImportService {
     private final VocabularyRepository vocabularyRepository;
     private final LessonRepository lessonRepository;
     private final CloudinaryService cloudinaryService;
-    private final AudioFetchService audioFetchService;
     private final UserRepository userRepository;
 
     @Transactional
@@ -104,16 +103,7 @@ public class CsvImportService {
                 VocabularyEntity vocab = vocabularyRepository.findByWordAndLesson(word, lessonEntity)
                         .orElse(new VocabularyEntity());
 
-                //Tạo audio nếu chưa có
-                if(vocab.getAudio() == null || vocab.getAudio().isEmpty()) {
-                    try {
-                        byte[] audioBytes = audioFetchService.fetchAudioBytes(word);
-                        String audioUrl = cloudinaryService.uploadAudio(audioBytes, word);
-                        vocab.setAudio(audioUrl);
-                    } catch (Exception e) {
-                        errors.add("Dòng " + lineNum + ": Lỗi khi tạo audio cho từ '" + word + "' - " + e.getMessage());
-                    }
-                }
+                // Audio generation now handled by Frontend
 
 //                String audioUrl = null;
 //                try {

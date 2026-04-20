@@ -206,14 +206,12 @@ public class UserServiceImpl implements UserService {
         float rememberRate = ((float) progress.getCorrect() / totalAttempts) * 100;
         progress.setRememberRate(rememberRate);
 
-        //Phân loại trạng thái từ vựng
+        // Tự động phân cấp độ Level từ vựng
         if(rememberRate >= 80 && totalAttempts >= 5) {
             progress.setStatus(VocabStatus.MASTERED);
-        } else if(rememberRate <= 40 && totalAttempts >= 3) {
-            progress.setStatus(VocabStatus.REVIEW);
         } else if(totalAttempts >= 1){
             progress.setStatus(VocabStatus.LEARNING);
-        } //Trạng thái NEW sẽ có sẵn khi bắt đầu vào học
+        } // Trạng thái NEW sẽ có sẵn khi bắt đầu vào học
 
         //Lưu lại thời gian học cuối
         progress.setLastLearn(LocalDateTime.now());
@@ -223,10 +221,9 @@ public class UserServiceImpl implements UserService {
     @Override
     public List<VocabularyResponseDTO> getVocabsForReview(String email) {
 
-        //Lấy những từ đang trong trạng thái chưa master
+        // Lấy những từ đang trong trạng thái chưa master
         List<VocabStatus> statuses = Arrays.asList(
-                VocabStatus.REVIEW, //Từ hay quên, dễ quên
-                VocabStatus.LEARNING //Từ đang học dở
+                VocabStatus.LEARNING // Từ đang học dở hoặc cần ôn tập
         ); // Trạng thái NEW sẽ được lấy từ API "Học bài mới" (theo Lesson/Topic)
 
         //Lấy danh sách từ cần ôn luyện

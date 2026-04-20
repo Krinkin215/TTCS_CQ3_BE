@@ -1,7 +1,6 @@
 package com.example.demo.entity;
 
 import com.example.demo.enums.Role;
-import com.example.demo.respository.UserStreakRepository;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

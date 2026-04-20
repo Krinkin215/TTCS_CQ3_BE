@@ -2,17 +2,28 @@ package com.example.demo.service.impl;
 
 import com.example.demo.dto.request.*;
 import com.example.demo.dto.response.UserResponseDTO;
+import com.example.demo.dto.response.VocabularyResponseDTO;
 import com.example.demo.entity.UserEntity;
-import com.example.demo.entity.UserStreakEntity;
+import com.example.demo.entity.UserVocabProgressEntity;
+import com.example.demo.entity.VocabularyEntity;
 import com.example.demo.enums.Role;
-import com.example.demo.respository.UserRepository;
-import com.example.demo.respository.UserStreakRepository;
+import com.example.demo.enums.VocabStatus;
+import com.example.demo.repository.UserRepository;
+import com.example.demo.entity.UserStreakEntity;
+import com.example.demo.repository.UserStreakRepository;
+import com.example.demo.repository.UserVocabProgressRepository;
+import com.example.demo.repository.VocabularyRepository;
 import com.example.demo.service.UserService;
+import com.example.demo.exception.NotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import javax.sound.midi.VoiceStatus;
+import java.lang.reflect.Array;
+import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -23,6 +34,8 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final UserStreakRepository userStreakRepository;
     private final PasswordEncoder passwordEncoder;
+    private final VocabularyRepository vocabularyRepository;
+    private final UserVocabProgressRepository userVocabProgressRepository;
 
     //PasswordEncoder la bean khai bao trong SecurityConfig
     //Dung BCrypt de hash password, khong luu mat khau that vao DB
@@ -33,6 +46,8 @@ public class UserServiceImpl implements UserService {
                 .fullName(user.getFullName())
                 .email(user.getEmail())
                 .dateOfBirth(user.getDateOfBirth())
+                // .totalScore(user.getTotalScore())
+                // .rank(user.getRank())
                 .role(user.getRole().name()) //.name() chuyen enum -> String: "USER" or "ADMIN"
                 .createdAt(user.getCreatedAt())
                 .build();
@@ -46,11 +61,11 @@ public class UserServiceImpl implements UserService {
     //Ly do tra ve UserResponseDTO la de frontend co the dung duoc du lieu nay ngay khi user dang ki xong
     //Ngoai ra, no ho tro dang nhap ngay; hoac tao mot cao popup chao mung nguoi moi dang ky tai khoan
         if(userRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("Email đã được sử dung trước đây");
+            throw new IllegalArgumentException("Email đã được sử dung trước đây");
         }
 
         if(!request.getPassword().equals(request.getRetypePassword())) {
-            throw new RuntimeException("Mật khẩu nhập lại không khớp");
+            throw new IllegalArgumentException("Mật khẩu nhập lại không khớp");
         }
 
         //Tạo entity từ DTO để lưu vào DB
@@ -60,10 +75,12 @@ public class UserServiceImpl implements UserService {
                 .password(passwordEncoder.encode(request.getPassword()))
                 .dateOfBirth(request.getDateOfBirth())
                 .role(Role.USER)  //mặc định là user
+                // .totalScore(0)
                 .build();
 
         UserEntity savedUser = userRepository.save(user);
         // save() tra ve entity da luu, co du thong tin bao gom user_id, created_at
+
 
         // Tạo UserStreak mặc định khi đăng ký
         // currentStreak, longestStreak mặc định = 0 nhờ @PrePersist
@@ -83,10 +100,10 @@ public class UserServiceImpl implements UserService {
     public UserResponseDTO login(UserLoginDTO request) {
 
         UserEntity user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("Email sai hoặc mật khẩu không chính xác"));
+                .orElseThrow(() -> new NotFoundException("Email sai hoặc mật khẩu không chính xác"));
 
         if(!passwordEncoder.matches(request.getPassword(), user.getPassword())) { //Cai nay khong dung equals() duoc vi password da duoc ma hoa
-            throw new RuntimeException("Email hoặc mật khẩu không chính xác");
+            throw new IllegalArgumentException("Email hoặc mật khẩu không chính xác");
         }
 
         return toResponseDTO(user);
@@ -97,19 +114,19 @@ public class UserServiceImpl implements UserService {
     public void changePassword(String email, ChangePasswordDTO request) {
 
         UserEntity user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Người dùng chưa đăng kí tài khoản"));
+                .orElseThrow(() -> new NotFoundException("Người dùng chưa đăng kí tài khoản"));
 
         if(!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
-            throw new RuntimeException("Mật khẩu hiện tại chưa chính xác");
+            throw new IllegalArgumentException("Mật khẩu hiện tại chưa chính xác");
         }
 
         if(!request.getNewPassword().equals(request.getRetypePassword())) {
-            throw new RuntimeException("Mật khẩu nhập lại không khớp");
+            throw new IllegalArgumentException("Mật khẩu nhập lại không khớp");
         }
 
         //Lưu ý: Chỗ này phải viết theo quy định: plaintext(mk nhập vào) trước, rồi mới đến mk lấy từ DB
         if(passwordEncoder.matches(request.getNewPassword(), user.getPassword())) {
-            throw new RuntimeException("Mật khẩu mới không được trùng với mật khẩu cũ");
+            throw new IllegalArgumentException("Mật khẩu mới không được trùng với mật khẩu cũ");
         }
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
@@ -121,7 +138,7 @@ public class UserServiceImpl implements UserService {
     public UserResponseDTO update(String email, UserUpdateDTO request) {
 
         UserEntity user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Người dùng chưa đăng ký tài khoản"));
+                .orElseThrow(() -> new NotFoundException("Người dùng chưa đăng ký tài khoản"));
         user.setFullName(request.getFullName());
         user.setDateOfBirth(request.getDateOfBirth());
 
@@ -139,19 +156,97 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    public UserResponseDTO getUserByEmail(String email) {
+    public UserResponseDTO getUserById(Long id) {
 
-        UserEntity user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Người dùng chưa đăng ký tài khoản"));
+        UserEntity user = userRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Người dùng chưa đăng ký tài khoản"));
         return toResponseDTO(user);
 
     }
 
     @Transactional
     @Override
-    public void deleteUser(String email) {
-        UserEntity user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Người dùng chưa đăng ký tài khoản"));
+    public void deleteUser(Long id) {
+        UserEntity user = userRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Người dùng chưa đăng ký tài khoản"));
         userRepository.delete(user);
+    }
+
+    @Transactional
+    @Override
+    public void updateVocabProgress(String email, VocabProgressRequestDTO request) {
+
+        UserEntity user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy người dùng"));
+
+        VocabularyEntity vocab = vocabularyRepository.findById(request.getVocabId())
+                .orElseThrow(() -> new NotFoundException("Không tim thấy từ vựng này"));
+
+        //Tìm xem trong quá khứ User đã từng học từ này chưa
+        UserVocabProgressEntity progress = userVocabProgressRepository
+                .findByUser_EmailAndVocab_VocabId(email, request.getVocabId())
+                .orElse(new UserVocabProgressEntity());
+
+        if(progress.getId() == null) {
+            progress.setUser(user);
+            progress.setVocab(vocab);
+            progress.setCorrect(0);
+            progress.setIncorrect(0);
+        }
+
+        //Cộng điểm khi trả lời đúng
+        if(request.getIsCorrect()) {
+            progress.setCorrect(progress.getCorrect() + 1);
+        } else {
+            progress.setIncorrect(progress.getIncorrect() + 1);
+        }
+
+        //Tính toán tỉ lệ nhớ từ vựng
+        int totalAttempts = progress.getCorrect() + progress.getIncorrect();
+        float rememberRate = ((float) progress.getCorrect() / totalAttempts) * 100;
+        progress.setRememberRate(rememberRate);
+
+        //Phân loại trạng thái từ vựng
+        if(rememberRate >= 80 && totalAttempts >= 5) {
+            progress.setStatus(VocabStatus.MASTERED);
+        } else if(rememberRate <= 40 && totalAttempts >= 3) {
+            progress.setStatus(VocabStatus.REVIEW);
+        } else if(totalAttempts >= 1){
+            progress.setStatus(VocabStatus.LEARNING);
+        } //Trạng thái NEW sẽ có sẵn khi bắt đầu vào học
+
+        //Lưu lại thời gian học cuối
+        progress.setLastLearn(LocalDateTime.now());
+        userVocabProgressRepository.save(progress);
+    }
+
+    @Override
+    public List<VocabularyResponseDTO> getVocabsForReview(String email) {
+
+        //Lấy những từ đang trong trạng thái chưa master
+        List<VocabStatus> statuses = Arrays.asList(
+                VocabStatus.REVIEW, //Từ hay quên, dễ quên
+                VocabStatus.LEARNING //Từ đang học dở
+        ); // Trạng thái NEW sẽ được lấy từ API "Học bài mới" (theo Lesson/Topic)
+
+        //Lấy danh sách từ cần ôn luyện
+        List<UserVocabProgressEntity> review = userVocabProgressRepository
+                .findByUser_EmailAndStatusInOrderByLastLearnAsc(email, statuses);
+
+        return review.stream()
+                .map(progress -> {
+                        VocabularyEntity entity = progress.getVocab();
+                        return VocabularyResponseDTO.builder()
+                                .vocabId(entity.getVocabId())
+                                .word(entity.getWord())
+                                .wordType(entity.getWordType())
+                                .meaning(entity.getMeaning())
+                                .pronunciation(entity.getPronunciation())
+                                .example(entity.getExample())
+                                .audio(entity.getAudio())
+                                .level(entity.getLevel())
+                                .build();
+                })
+                .collect(Collectors.toList());
     }
 }

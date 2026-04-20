@@ -18,18 +18,20 @@ public class AdminUserController {
 
     @GetMapping //khong co api gi o day nghia la lay tat ca user
     public ResponseEntity<List<UserResponseDTO>> getAllUsers() {
+
         return ResponseEntity.ok(userService.getAllUsers());
     }
 
-    @GetMapping("/{email}")
-    public ResponseEntity<UserResponseDTO> getUserByEmail(@PathVariable String email) {
-        return ResponseEntity.ok(userService.getUserByEmail(email));
+    @GetMapping("/{id}")
+    public ResponseEntity<UserResponseDTO> getUserById(@PathVariable Long id) {
+
+        return ResponseEntity.ok(userService.getUserById(id));
     }
 
-    @DeleteMapping("/{email}")
-    public ResponseEntity<String> deleteUser(@PathVariable String email) {
+    @DeleteMapping("/{id}")
+    public ResponseEntity<String> deleteUser(@PathVariable Long id) {
 
-        userService.deleteUser(email);
+        userService.deleteUser(id);
         return ResponseEntity.ok("Đã xóa user thành công");
     }
 }

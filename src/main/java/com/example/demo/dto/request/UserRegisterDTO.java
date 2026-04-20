@@ -35,7 +35,7 @@ public class UserRegisterDTO {
     @Size(min = 5, message = "Password must be at least 5 characters")
     private String password;
 
-    @JsonProperty("retypePassword")
+    @JsonProperty("retypePassword") //Phien dich giua Object va Json
     @NotBlank(message = "Retype Password is required")
     private String retypePassword;
 }

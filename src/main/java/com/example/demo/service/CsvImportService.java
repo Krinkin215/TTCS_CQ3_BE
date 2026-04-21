@@ -1,10 +1,14 @@
 package com.example.demo.service;
-import com.example.demo.enums.VocabLevel;
 
+import com.example.demo.enums.VocabLevel;
+import com.example.demo.entity.CollectionEntity;
+import com.example.demo.entity.CollectionVocabEntity;
 import com.example.demo.entity.LessonEntity;
 import com.example.demo.entity.TopicEntity;
 import com.example.demo.entity.UserEntity;
 import com.example.demo.entity.VocabularyEntity;
+import com.example.demo.repository.CollectionRepository;
+import com.example.demo.repository.CollectionVocabRepository;
 import com.example.demo.repository.LessonRepository;
 import com.example.demo.repository.TopicRepository;
 import com.example.demo.repository.UserRepository;
@@ -13,7 +17,6 @@ import com.opencsv.CSVReader;
 import com.opencsv.CSVReaderBuilder;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import com.example.demo.exception.NotFoundException;
@@ -25,109 +28,191 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
-
 public class CsvImportService {
 
     private final TopicRepository topicRepository;
     private final VocabularyRepository vocabularyRepository;
     private final LessonRepository lessonRepository;
-    private final CloudinaryService cloudinaryService;
     private final UserRepository userRepository;
+    private final CollectionRepository collectionRepository;
+    private final CollectionVocabRepository collectionVocabRepository;
 
     @Transactional
-    public String importFromCSV(Long topicId, MultipartFile file) throws Exception {
+    public Map<String, Object> importForUser(MultipartFile file, Long collectionId, Long userId) throws Exception {
+        CollectionEntity collection = collectionRepository.findById(collectionId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy bộ sưu tập"));
 
-        TopicEntity topic = topicRepository.findById(topicId)
-                .orElseThrow(() -> new NotFoundException("Không tìm thấy topic khớp với id đã nhập"));
+        BufferedReader reader = new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8));
+        CSVReader csvReader = new CSVReaderBuilder(reader).withSkipLines(1).build();
 
-//        LessonEntity lesson = lessonRepository.findById(topicId)
-//                .orElseThrow(() -> new RuntimeException("Không tìm thấy topic"));
+        List<VocabularyEntity> vocabList = new ArrayList<>();
+        List<CollectionVocabEntity> collectionVocabList = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
 
-        BufferedReader reader = new BufferedReader(
-                new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8)
-        );
+        int lineNum = 1;
+        String[] line;
+        int successCount = 0;
 
-        CSVReader csvReader = new CSVReaderBuilder(reader)
-                .withSkipLines(1)
-                .build();
+        while ((line = csvReader.readNext()) != null) {
+            lineNum++;
+            try {
+                if (line.length < 6) {
+                    errors.add("Dòng " + lineNum + ": thiếu cột (yêu cầu ít nhất 6 cột)");
+                    continue;
+                }
+
+                String word = line[0].trim();
+                String pronunciation = line[1].trim();
+                String wordType = line[2].trim();
+                String meaning = line[3].trim();
+                String levelStr = line[4].trim();
+                String example = line[5].trim();
+
+                if (word.isBlank() || meaning.isBlank()) {
+                    errors.add("Dòng " + lineNum + ": word và meaning không được để trống");
+                    continue;
+                }
+
+                VocabLevel level = VocabLevel.A1; // Default
+                try {
+                    if (!levelStr.isBlank()) {
+                        level = VocabLevel.valueOf(levelStr.toUpperCase());
+                    }
+                } catch (IllegalArgumentException e) {
+                    errors.add("Dòng " + lineNum + ": level không hợp lệ mốc (A1, A2, B1, B2, C1, C2)");
+                    continue;
+                }
+
+                // Check for duplicates in user's collection
+                boolean exists = collectionVocabRepository.existsByCollectionIdAndWordIgnoreCase(collectionId, word);
+                if (exists) {
+                    errors.add("Dòng " + lineNum + ": từ '" + word + "' đã tồn tại trong bộ sưu tập");
+                    continue;
+                }
+
+                VocabularyEntity vocab = VocabularyEntity.builder()
+                        .word(word)
+                        .pronunciation(pronunciation)
+                        .wordType(wordType)
+                        .meaning(meaning)
+                        .level(level)
+                        .example(example)
+                        .createBy(userId)
+                        .lesson(null) // User created vocab does not belong to a specific lesson by default
+                        .build();
+
+                vocabList.add(vocab);
+                CollectionVocabEntity cv = CollectionVocabEntity.builder()
+                        .collection(collection)
+                        .vocab(vocab)
+                        .build();
+                collectionVocabList.add(cv);
+                successCount++;
+
+            } catch (Exception e) {
+                errors.add("Dòng " + lineNum + ": lỗi - " + e.getMessage());
+            }
+        }
+
+        // Save records
+        vocabularyRepository.saveAll(vocabList);
+        collectionVocabRepository.saveAll(collectionVocabList);
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("successCount", successCount);
+        result.put("errorCount", errors.size());
+        result.put("errors", errors);
+        return result;
+    }
+
+    @Transactional
+    public Map<String, Object> importForAdmin(MultipartFile file, Long defaultTopicId, Long defaultLessonId, Long adminId) throws Exception {
+        
+        TopicEntity defaultTopic = defaultTopicId != null ? topicRepository.findById(defaultTopicId).orElse(null) : null;
+        LessonEntity defaultLesson = defaultLessonId != null ? lessonRepository.findById(defaultLessonId).orElse(null) : null;
+
+        BufferedReader reader = new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8));
+        CSVReader csvReader = new CSVReaderBuilder(reader).withSkipLines(1).build();
 
         List<VocabularyEntity> vocabList = new ArrayList<>();
         List<String> errors = new ArrayList<>();
-
-        //Luu cac lesson vua tao khi doc file
         Map<String, LessonEntity> lessonCache = new HashMap<>();
 
         int lineNum = 1;
         String[] line;
+        int successCount = 0;
 
-        while((line = csvReader.readNext()) != null) {
+        while ((line = csvReader.readNext()) != null) {
             lineNum++;
             try {
-                if (line.length < 7) {
-                    errors.add("Dòng " + lineNum + ": thiếu cột");
+                if (line.length < 6) {
+                    errors.add("Dòng " + lineNum + ": thiếu cột (yêu cầu ít nhất 6 cột cơ bản)");
                     continue;
                 }
 
-                String lessonName = line[0].trim();
-                String word = line[1].trim();
+                String word = line[0].trim();
+                String pronunciation = line[1].trim();
                 String wordType = line[2].trim();
                 String meaning = line[3].trim();
-                String pronunciation = line[4].trim();
+                String levelStr = line[4].trim();
                 String example = line[5].trim();
-                //int level = Integer.parseInt(line[6].trim());
-                VocabLevel level = VocabLevel.valueOf(line[6].trim().toUpperCase());
+                String topicName = line.length > 6 ? line[6].trim() : "";
+                String lessonName = line.length > 7 ? line[7].trim() : "";
 
-                if (word.isBlank() || meaning.isBlank() || lessonName.isBlank()) {
-                    errors.add("Dòng " + lineNum + ": word/meaning không được trống");
+                if (word.isBlank() || meaning.isBlank()) {
+                    errors.add("Dòng " + lineNum + ": word và meaning không được để trống");
                     continue;
                 }
 
-                //Tìm hoặc tạo một lesson mới
-                LessonEntity lessonEntity = lessonCache.get(lessonName);
-                if(lessonEntity == null) {
-                    lessonEntity = lessonRepository.findByLessonNameAndTopic(lessonName, topic)
-                            .orElseGet(() -> {
-                                LessonEntity newLesson = new LessonEntity();
-                                newLesson.setLessonName(lessonName);
-                                newLesson.setTopic(topic);
-                                newLesson.setDifficulty(1);
-                                return lessonRepository.save(newLesson);
-                            });
-                    lessonCache.put(lessonName, lessonEntity);
+                VocabLevel level = VocabLevel.A1;
+                try {
+                    if (!levelStr.isBlank()) {
+                        level = VocabLevel.valueOf(levelStr.toUpperCase());
+                    }
+                } catch (IllegalArgumentException e) {
+                    errors.add("Dòng " + lineNum + ": level không hợp lệ");
+                    continue;
                 }
 
-                //Kiểm tra từ vựng đã tồn tại chưa
-                VocabularyEntity vocab = vocabularyRepository.findByWordAndLesson(word, lessonEntity)
+                // Determine Lesson
+                LessonEntity targetLesson = defaultLesson;
+                if (!lessonName.isBlank() && defaultTopic != null) {
+                    targetLesson = lessonCache.computeIfAbsent(lessonName, key -> {
+                        return lessonRepository.findByLessonNameAndTopic(lessonName, defaultTopic)
+                                .orElseGet(() -> {
+                                    LessonEntity newLesson = new LessonEntity();
+                                    newLesson.setLessonName(lessonName);
+                                    newLesson.setTopic(defaultTopic);
+                                    newLesson.setDifficulty(1);
+                                    return lessonRepository.save(newLesson);
+                                });
+                    });
+                }
+
+                if (targetLesson == null) {
+                    errors.add("Dòng " + lineNum + ": không xác định được bài học (Lesson)");
+                    continue;
+                }
+
+                // Cập nhật từ hoặc tạo mới
+                VocabularyEntity vocab = vocabularyRepository.findByWordAndLesson(word, targetLesson)
                         .orElse(new VocabularyEntity());
 
-                // Audio generation now handled by Frontend
-
-//                String audioUrl = null;
-//                try {
-//                    byte[] audioBytes = audioFetchService.fetchAudioBytes(word);
-//                    audioUrl = cloudinaryService.uploadAudio(audioBytes, word);
-//                } catch (Exception e) {
-//                    errors.add("Dòng " + lineNum + ": lỗi audio '"
-//                            + word + "' - " + e.getMessage());
-//                }
-
-                vocab.setLesson(lessonEntity);
+                vocab.setLesson(targetLesson);
                 vocab.setWord(word);
                 vocab.setWordType(wordType);
                 vocab.setMeaning(meaning);
                 vocab.setPronunciation(pronunciation);
                 vocab.setExample(example);
                 vocab.setLevel(level);
-                //vocab.setAudio(audioUrl);
-                // Lấy tên/ID của người đang gọi API từ SecurityContext
-//                String currentUser = SecurityContextHolder.getContext().getAuthentication().getName();
-//                UserEntity user = userRepository.findByUsername(currentUser).orElseThrow();
-                vocab.setCreateBy(1L);
+                vocab.setCreateBy(adminId);
 
                 vocabList.add(vocab);
+                successCount++;
 
             } catch (Exception e) {
                 errors.add("Dòng " + lineNum + ": lỗi - " + e.getMessage());
@@ -136,12 +221,10 @@ public class CsvImportService {
 
         vocabularyRepository.saveAll(vocabList);
 
-        String result = "Đã import " + vocabList.size() + " từ thành công.";
-        if (!errors.isEmpty()) {
-            result += "\nCảnh báo:\n" + String.join("\n", errors);
-        }
-
+        Map<String, Object> result = new HashMap<>();
+        result.put("successCount", successCount);
+        result.put("errorCount", errors.size());
+        result.put("errors", errors);
         return result;
     }
 }
-

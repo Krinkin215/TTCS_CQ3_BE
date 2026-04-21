@@ -11,8 +11,8 @@ import com.example.demo.dto.internal.FeatureDTO;
 import com.example.demo.entity.UserEntity;
 import com.example.demo.entity.UserVocabProgressEntity;
 import com.example.demo.entity.VocabularyEntity;
-import com.example.demo.respository.UserRepository;
-import com.example.demo.respository.UserVocabProgressRepository;
+import com.example.demo.repository.UserRepository;
+import com.example.demo.repository.UserVocabProgressRepository;
 import com.example.demo.service.FeatureService;
 
 import lombok.RequiredArgsConstructor;
@@ -33,8 +33,8 @@ public class FeatureServiceImpl implements FeatureService {
         List<FeatureDTO> result = new ArrayList<>();
         for(UserVocabProgressEntity progress : progresses){
             VocabularyEntity vocab = progress.getVocab();
-            int correctCount = progress.getCorrectCount();
-            int incorrectCount = progress.getIncorrectCount();
+            int correctCount = progress.getCorrect();
+            int incorrectCount = progress.getIncorrect();
             double rememberRate = progress.getRememberRate();
             int days = (int) ChronoUnit.DAYS.between(progress.getCreatedAt(), LocalDateTime.now());
             double responseTime = 3.0; //tạm thời để mặc định 3.0

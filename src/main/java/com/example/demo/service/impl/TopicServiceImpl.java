@@ -8,8 +8,9 @@ import org.springframework.stereotype.Service;
 import com.example.demo.dto.request.TopicRequestDTO;
 import com.example.demo.dto.response.TopicResponseDTO;
 import com.example.demo.entity.TopicEntity;
-import com.example.demo.respository.TopicRepository;
+import com.example.demo.repository.TopicRepository;
 import com.example.demo.service.TopicService;
+import com.example.demo.exception.NotFoundException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -46,7 +47,7 @@ public class TopicServiceImpl implements TopicService {
     @Override
     public TopicResponseDTO getTopicById(Long id){
         TopicEntity topic = topicRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Không tìm thấy topic"));
+            .orElseThrow(() -> new NotFoundException("Không tìm thấy topic"));
         return TopicResponseDTO.builder()
                 .topicId(topic.getTopicId())
                 .topicName(topic.getTopicName())
@@ -57,7 +58,7 @@ public class TopicServiceImpl implements TopicService {
     @Override
     public TopicResponseDTO updateTopic(Long id, TopicRequestDTO request){
         TopicEntity topic = topicRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Không tìm thấy topic"));
+            .orElseThrow(() -> new NotFoundException("Không tìm thấy topic"));
         topic.setTopicName(request.getTopicName());
         topic.setImage(request.getImage());
         topic = topicRepository.save(topic);

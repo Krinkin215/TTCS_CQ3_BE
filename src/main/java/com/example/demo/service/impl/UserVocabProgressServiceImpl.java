@@ -5,13 +5,16 @@ import java.time.temporal.ChronoUnit;
 
 import org.springframework.stereotype.Service;
 
+import com.example.demo.dto.request.PredictRequestDTO;
+import com.example.demo.dto.response.PredictResponseDTO;
 import com.example.demo.entity.UserEntity;
 import com.example.demo.entity.UserVocabProgressEntity;
 import com.example.demo.entity.VocabularyEntity;
 import com.example.demo.enums.VocabStatus;
-import com.example.demo.respository.UserRepository;
-import com.example.demo.respository.UserVocabProgressRepository;
-import com.example.demo.respository.VocabularyRepository;
+import com.example.demo.repository.UserRepository;
+import com.example.demo.repository.UserVocabProgressRepository;
+import com.example.demo.repository.VocabularyRepository;
+import com.example.demo.service.MLService;
 import com.example.demo.service.UserVocabProgressService;
 
 import jakarta.transaction.Transactional;
@@ -23,6 +26,7 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
     private final UserVocabProgressRepository progressRepository;
     private final UserRepository userRepository;
     private final VocabularyRepository vocabRepository;
+    private final MLService mlService;
 
     @Override
     @Transactional
@@ -40,8 +44,8 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
 
 
         if (last != null){
-            correctCount = last.getCorrectCount();
-            incorrectCount = last.getIncorrectCount();
+            correctCount = last.getCorrect();
+            incorrectCount = last.getIncorrect();
             daysSinceLastLearn = (int)ChronoUnit.DAYS.between(last.getCreatedAt(), LocalDateTime.now());
         }
         
@@ -58,16 +62,25 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
             rememberRate *= 0.85f; //user đoán mò được đáp án đúng
         }
 
-        //update status
+        float responseTime = 1000f; // TODO: lấy từ frontend hoặc GameLog
+
+        PredictRequestDTO request = PredictRequestDTO.builder()
+            .responseTime(responseTime)
+            .correctCount(correctCount)
+            .incorrectCount(incorrectCount)
+            .rememberRate(rememberRate)
+            .daysSinceLastLearn(daysSinceLastLearn)
+            .build();
+
+        PredictResponseDTO response = mlService.predict(request);
+        double pForget = response.getP_forget();
         VocabStatus status;
-        if (total < 4) {
+        if (total < 3) {
             status = VocabStatus.NEW;
-        } else if (rememberRate >= 0.85 && total >= 5) {
+        } else if (pForget < 0.2f && total >= 5) {
             status = VocabStatus.MASTERED;
-        } else if (rememberRate >= 0.5) {
-            status = VocabStatus.LEARNING;
         } else {
-            status = VocabStatus.REVIEW;
+            status = VocabStatus.LEARNING;
         }
 
 
@@ -76,8 +89,8 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
         UserVocabProgressEntity newProgress = UserVocabProgressEntity.builder()
             .user(user)
             .vocab(vocab)
-            .correctCount(correctCount)
-            .incorrectCount(incorrectCount)
+            .correct(correctCount)
+            .incorrect(incorrectCount)
             .rememberRate(rememberRate)
             .status(status)
             .createdAt(LocalDateTime.now())

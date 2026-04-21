@@ -11,6 +11,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Data
 @Builder
@@ -19,25 +20,22 @@ import java.time.LocalDate;
 public class UserRegisterDTO {
 
     //sau này có thể bổ sung JsonProperty tùy vào cách front gửi đúng field Json
-    @NotBlank(message = "Bạn chưa có Fulname")
+    @NotBlank(message = "Fullname is required")
     @Size(max=100)
     private String fullName;
 
-    @NotBlank(message = "Bạn chưa có Username")
-    private String username;
-
-    @NotNull(message = "Bạn chưa có Date of birth")
+    @NotNull(message = "Date of birth is required")
     private LocalDate dateOfBirth;
 
-    @NotBlank(message = "Bạn chưa có Email")
-    @Email(message = "Email không hợp lệ")
+    @NotBlank(message = "Email is required")
+    @Email(message = "Invalid email format")
     private String email;
 
-    @NotBlank(message = "Bạn chưa có Password")
-    @Size(min = 5, message = "Password tối thiểu 5 ký tự")
+    @NotBlank(message = "Password is required")
+    @Size(min = 5, message = "Password must be at least 5 characters")
     private String password;
 
-    @JsonProperty("retypePassword")
-    @NotBlank(message = "Bạn chưa có Retype Password")
+    @JsonProperty("retypePassword") //Phien dich giua Object va Json
+    @NotBlank(message = "Retype Password is required")
     private String retypePassword;
 }

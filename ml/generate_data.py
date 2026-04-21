@@ -43,7 +43,7 @@ with open(file_path, "w", newline="") as f:
         "isCorrect"
     ])
 
-    for _ in range(1000):
+    for _ in range(100000):
         writer.writerow(generate_row())
 
 print("✅ Done! Đã ghi vào train.csv")

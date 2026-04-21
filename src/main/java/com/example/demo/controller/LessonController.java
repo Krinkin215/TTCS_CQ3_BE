@@ -2,6 +2,10 @@ package com.example.demo.controller;
 
 import java.util.List;
 
+import com.example.demo.dto.response.VocabularyResponseDTO;
+import com.example.demo.service.VocabularyService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,29 +26,41 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class LessonController {
     private final LessonService lessonService;
+    private final VocabularyService vocabularyService;
 
     @PostMapping
-    public LessonResponseDTO createLesson(@RequestBody LessonRequestDTO request){
-        return lessonService.createLesson(request);
+    public ResponseEntity<LessonResponseDTO> createLesson(@RequestBody LessonRequestDTO request){
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(lessonService.createLesson(request));
     }
 
     @GetMapping
-    public List<LessonResponseDTO> getAllLessons(){
-        return lessonService.getAllLessons();
+    public ResponseEntity<List<LessonResponseDTO>> getAllLessons(){
+
+        return ResponseEntity.ok(lessonService.getAllLessons());
     }
 
     @GetMapping("/{id}")
-    public LessonResponseDTO getLessonById(@PathVariable Long id){
-        return lessonService.getLessonById(id);
+    public ResponseEntity<LessonResponseDTO> getLessonById(@PathVariable Long id){
+
+        return ResponseEntity.ok(lessonService.getLessonById(id));
     }
 
     @PutMapping("/{id}")
-    public LessonResponseDTO updateLesson(@PathVariable Long id, @RequestBody LessonRequestDTO request){
-        return lessonService.updateLesson(id, request);
+    public ResponseEntity<LessonResponseDTO> updateLesson(@PathVariable Long id, @RequestBody LessonRequestDTO request){
+        return ResponseEntity.ok(lessonService.updateLesson(id, request));
     }
 
     @DeleteMapping("/{id}")
-    public void deleteLesson(@PathVariable Long id){
+    public ResponseEntity<Void> deleteLesson(@PathVariable Long id){
+
         lessonService.deleteLesson(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}/vocabularies")
+    public ResponseEntity<List<VocabularyResponseDTO>> getVocabsByLessonId(@PathVariable("id") Long lessonId) {
+
+        return ResponseEntity.ok(vocabularyService.getVocabsByLessonId(lessonId));
     }
 }

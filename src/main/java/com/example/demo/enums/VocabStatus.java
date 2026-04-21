@@ -1,5 +1,5 @@
 package com.example.demo.enums;
 
 public enum VocabStatus {
-    NEW, LEARNING, REVIEW, MASTERED;
+    NEW, LEARNING, MASTERED;
 }

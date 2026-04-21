@@ -38,13 +38,18 @@ public class UserVocabProgressEntity {
     @Column(name = "remember_rate")
     private Float rememberRate = 0F;
 
-    @Column(name = "correct_count")
-    private Integer correctCount = 0;
+//    @Column(name = "review_count")
+//    private Integer reviewCount = 0;
 
-    @Column(name = "incorrect_count")
-    private Integer incorrectCount = 0;
+    @Column(name = "correct")
+    private Integer correct;
+
+    @Column(name = "incorrect")
+    private Integer incorrect;
+
+    @Column(name = "last_learn")
+    private LocalDateTime lastLearn;
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
-
 }

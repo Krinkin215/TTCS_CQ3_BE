@@ -32,13 +32,13 @@ public class ReviewServiceImpl implements ReviewService {
 
         for(FeatureDTO feature : features){
             //đóng gói dữ liệu thành request rồi gửi sang Python(Flask)
-            PredictRequestDTO req = new PredictRequestDTO();
-
-            req.setResponseTime(feature.getResponseTime());
-            req.setCorrectCount(feature.getCorrectCount());
-            req.setIncorrectCount(feature.getIncorrectCount());
-            req.setRememberRate(feature.getRememberRate());
-            req.setDaysSinceLastLearn(feature.getDaysSinceLastLearn());
+            PredictRequestDTO req = PredictRequestDTO.builder()
+                .responseTime(feature.getResponseTime())
+                .correctCount(feature.getCorrectCount())
+                .incorrectCount(feature.getIncorrectCount())
+                .rememberRate(feature.getRememberRate())
+                .daysSinceLastLearn(feature.getDaysSinceLastLearn())
+                .build();
 
             //nhận kết quả trả về
             PredictResponseDTO res = mlService.predict(req);
@@ -77,13 +77,13 @@ public class ReviewServiceImpl implements ReviewService {
         List<VocabScore> scores = new ArrayList<>();
 
         for(FeatureDTO feature : features){
-            PredictRequestDTO req = new PredictRequestDTO();
-
-            req.setResponseTime(feature.getResponseTime());
-            req.setCorrectCount(feature.getCorrectCount());
-            req.setIncorrectCount(feature.getIncorrectCount());
-            req.setRememberRate(feature.getRememberRate());
-            req.setDaysSinceLastLearn(feature.getDaysSinceLastLearn());
+            PredictRequestDTO req = PredictRequestDTO.builder()
+                .responseTime(feature.getResponseTime())
+                .correctCount(feature.getCorrectCount())
+                .incorrectCount(feature.getIncorrectCount())
+                .rememberRate(feature.getRememberRate())
+                .daysSinceLastLearn(feature.getDaysSinceLastLearn())
+                .build();
 
             System.out.println("Request gửi ML: " + req);
 

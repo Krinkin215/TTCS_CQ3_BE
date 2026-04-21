@@ -3,6 +3,7 @@ package com.example.demo.controller;
 import com.example.demo.dto.request.GameFinishRequestDTO;
 import com.example.demo.dto.request.GameInitRequestDTO;
 import com.example.demo.dto.response.QuestionResponseDTO;
+import com.example.demo.service.GameService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;

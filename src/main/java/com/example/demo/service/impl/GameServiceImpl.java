@@ -21,7 +21,7 @@ import java.util.stream.Collectors;
 
 @Service
 
-public class GameServiceImpl {
+public class GameServiceImpl implements GameService{
 
     private final VocabularyRepository vocabularyRepository;
     private final UserRepository userRepository;
@@ -76,7 +76,7 @@ public class GameServiceImpl {
                     .wordType(vocab.getWordType());
 
             // Truong hop la game trac nghiem -> Sinh 4 dap an
-            if("QUIZ".equalsIgnoreCase(gameType){
+            if("QUIZ".equalsIgnoreCase(gameType)) {
                 List<String> options = new ArrayList<>();
                 options.add(vocab.getMeaning()); // Dua dap an dung vao List truoc
 
@@ -114,7 +114,7 @@ public class GameServiceImpl {
                 .score(request.getTotalScore())
                 .timeSpent(request.getTimeSpent())
                 .startAt(LocalDateTime.now()) // Co the lay tu FE neu muon do chinh xac thoi gian cao hon
-                .sourceType(SourceType.TOPIC)
+                //.sourceType(SourceType.TOPIC)
                 // Tam thoi de co dinh SourceType, sau doi thanh request.getMode()
                 .build();
 

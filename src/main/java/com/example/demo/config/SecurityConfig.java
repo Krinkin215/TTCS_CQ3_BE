@@ -42,7 +42,9 @@ public class SecurityConfig {
             "/api/topics",
             "/api/topics/**",
             "/api/lessons/**",
-            "/api/vocab/**",
+            "/api/vocabularies/**",
+            "/api/templates/**",  //api tải file csv mẫu
+            "/api/leaderboard",   //leaderboard public - guest có thể xem, nếu có JWT thì FE gửi token để highlight user hiện tại
             "/swagger-ui/**",
             "/v3/api-docs/**",
             "/error"
@@ -59,10 +61,10 @@ public class SecurityConfig {
                         //.anyRequest().permitAll()  //tam thoi cho phep tat ca
                         .requestMatchers(PUBLIC_URLS).permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/vocab/import").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/vocab").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/vocab/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/vocab/**").hasRole("ADMIN")
+                        //.requestMatchers(HttpMethod.POST, "/api/vocab/import").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/vocabularies").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/vocabularies/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/vocabularies/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex

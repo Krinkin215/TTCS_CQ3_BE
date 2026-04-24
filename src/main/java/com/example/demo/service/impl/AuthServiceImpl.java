@@ -5,6 +5,7 @@ import com.example.demo.dto.request.UserRegisterDTO;
 import com.example.demo.dto.response.AuthResponse;
 import com.example.demo.entity.UserEntity;
 import com.example.demo.entity.UserStreakEntity;
+import com.example.demo.enums.Role;
 import com.example.demo.repository.UserRepository;
 import com.example.demo.repository.UserStreakRepository;
 import com.example.demo.security.CustomUserDetails;
@@ -46,6 +47,7 @@ public class AuthServiceImpl implements AuthService {
                 .email(request.getEmail())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .dateOfBirth(request.getDateOfBirth())
+                .role(Role.USER)
                 .build();
         userRepository.save(user);
 

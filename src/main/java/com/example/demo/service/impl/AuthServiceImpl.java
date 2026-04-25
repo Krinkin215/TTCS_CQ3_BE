@@ -47,12 +47,13 @@ public class AuthServiceImpl implements AuthService {
                 .email(request.getEmail())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .dateOfBirth(request.getDateOfBirth())
-                .role(Role.USER) 
+                .role(Role.USER)
                 .build();
         userRepository.save(user);
 
+        UserEntity savedUser = userRepository.save(user);
         UserStreakEntity streak = UserStreakEntity.builder()
-                .user(user)
+                .user(savedUser)
                 .currentStreak(0)
                 .longestStreak(0)
                 .build();
@@ -80,6 +81,7 @@ public class AuthServiceImpl implements AuthService {
         if (!jwtUtil.isTokenValid(refreshToken, userDetails))
             throw new IllegalArgumentException("Refresh token không hợp lệ");
         return buildAuthResponse(userDetails, user);
+       
     }
 
     private AuthResponse buildAuthResponse(CustomUserDetails userDetails, UserEntity user) {

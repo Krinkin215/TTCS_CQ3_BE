@@ -1,8 +1,12 @@
 package com.example.demo.repository;
 
+import com.example.demo.entity.UserEntity;
 import com.example.demo.entity.UserVocabProgressEntity;
+import com.example.demo.entity.VocabularyEntity;
 import com.example.demo.enums.VocabStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -17,4 +21,18 @@ public interface UserVocabProgressRepository extends JpaRepository<UserVocabProg
     //Lấy từ theo trạng thái cụ thể user, ưu tiên thẻ chưa học xếp lên trên
     List<UserVocabProgressEntity> findByUser_EmailAndStatusInOrderByLastLearnAsc(String email, List<VocabStatus> status);
 
+    UserVocabProgressEntity findTopByUserAndVocabOrderByCreatedAtDesc(UserEntity user, VocabularyEntity vocab);
+
+    //lấy vocab dự đoán xác suất quên từ vựng
+    @Query("""
+            SELECT p FROM UserVocabProgressEntity p
+            WHERE p.user = :user
+            AND p.createdAt = (
+                SELECT MAX(p2.createdAt) 
+                FROM UserVocabProgressEntity p2
+                WHERE p2.user = :user
+                AND p2.vocab = p.vocab
+            )
+            """)
+    List<UserVocabProgressEntity> findLatestByUser(@Param("user") UserEntity user);
 }

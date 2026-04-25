@@ -50,4 +50,6 @@ public class UserVocabProgressEntity {
     @Column(name = "last_learn")
     private LocalDateTime lastLearn;
 
+    @Column(name = "created_at")
+    private LocalDateTime createdAt;
 }

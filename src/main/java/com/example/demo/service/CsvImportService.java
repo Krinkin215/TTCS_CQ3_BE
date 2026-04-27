@@ -125,7 +125,7 @@ public class CsvImportService {
                 // Lấy tên/ID của người đang gọi API từ SecurityContext
 //                String currentUser = SecurityContextHolder.getContext().getAuthentication().getName();
 //                UserEntity user = userRepository.findByUsername(currentUser).orElseThrow();
-                vocab.setCreateBy(1L);
+                vocab.setCreatedBy(1L);
 
                 vocabList.add(vocab);
 

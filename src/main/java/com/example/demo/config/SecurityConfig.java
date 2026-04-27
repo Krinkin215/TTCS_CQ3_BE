@@ -45,7 +45,8 @@ public class SecurityConfig {
             "/api/vocab/**",
             "/swagger-ui/**",
             "/v3/api-docs/**",
-            "/error"
+            "/error",
+            "/api/collections/**"
     };
 
     @Bean

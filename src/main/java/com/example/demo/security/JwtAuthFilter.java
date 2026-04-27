@@ -65,13 +65,14 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             response.setContentType("application/json;charset=UTF-8");
             response.getWriter().write("{\"error\": \"Token không hợp lệ\"}");
             return;
-        } catch (Exception e) {
+        }
+         catch (Exception e) {
             response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             response.setContentType("application/json;charset=UTF-8");
             response.getWriter().write("{\"error\": \"Lỗi xác thực\"}");
             return;
-        }
-
+        } 
+        
         filterChain.doFilter(request, response);
     }
 }

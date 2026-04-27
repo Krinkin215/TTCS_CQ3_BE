@@ -41,11 +41,11 @@ public class UserVocabProgressEntity {
 //    @Column(name = "review_count")
 //    private Integer reviewCount = 0;
 
-    @Column(name = "correct")
-    private Integer correct;
+    @Column(name = "correct_count")
+    private Integer correctCount;
 
-    @Column(name = "incorrect")
-    private Integer incorrect;
+    @Column(name = "incorrect_count")
+    private Integer incorrectCount;
 
     @Column(name = "last_learn")
     private LocalDateTime lastLearn;

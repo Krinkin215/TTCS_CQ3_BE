@@ -13,6 +13,7 @@ public interface UserService {
     UserResponseDTO login(UserLoginDTO request);
     void changePassword(String email, ChangePasswordDTO request);
     UserResponseDTO update(String email, UserUpdateDTO request);
+    String uploadAvatar(String email, org.springframework.web.multipart.MultipartFile file) throws java.io.IOException;
 
     //Phần này là các chức năng Admin được quyền
     List<UserResponseDTO> getAllUsers();

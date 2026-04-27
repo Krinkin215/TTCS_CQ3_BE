@@ -48,6 +48,6 @@ public class VocabularyEntity {
     @Column(name = "level")
     private VocabLevel level;
 
-    @Column(name = "create_by")
-    private Long createBy;
+    @Column(name = "created_by")
+    private Long createdBy;
 }

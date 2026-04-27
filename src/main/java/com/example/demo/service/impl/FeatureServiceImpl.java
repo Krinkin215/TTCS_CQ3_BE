@@ -33,8 +33,8 @@ public class FeatureServiceImpl implements FeatureService {
         List<FeatureDTO> result = new ArrayList<>();
         for(UserVocabProgressEntity progress : progresses){
             VocabularyEntity vocab = progress.getVocab();
-            int correctCount = progress.getCorrect();
-            int incorrectCount = progress.getIncorrect();
+            int correctCount = progress.getCorrectCount();
+            int incorrectCount = progress.getIncorrectCount();
             double rememberRate = progress.getRememberRate();
             int days = (int) ChronoUnit.DAYS.between(progress.getCreatedAt(), LocalDateTime.now());
             double responseTime = 3.0; //tạm thời để mặc định 3.0

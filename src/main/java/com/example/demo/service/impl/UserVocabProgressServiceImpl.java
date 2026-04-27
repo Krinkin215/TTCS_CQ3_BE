@@ -44,8 +44,8 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
 
 
         if (last != null){
-            correctCount = last.getCorrect();
-            incorrectCount = last.getIncorrect();
+            correctCount = last.getCorrectCount();
+            incorrectCount = last.getIncorrectCount();
             daysSinceLastLearn = (int)ChronoUnit.DAYS.between(last.getCreatedAt(), LocalDateTime.now());
         }
         
@@ -75,9 +75,9 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
         PredictResponseDTO response = mlService.predict(request);
         double pForget = response.getP_forget();
         VocabStatus status;
-        if (total < 3) {
+        if (total == 0) {
             status = VocabStatus.NEW;
-        } else if (pForget < 0.2f && total >= 5) {
+        } else if (pForget < 0.2f && total >= 1) {
             status = VocabStatus.MASTERED;
         } else {
             status = VocabStatus.LEARNING;
@@ -89,8 +89,8 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
         UserVocabProgressEntity newProgress = UserVocabProgressEntity.builder()
             .user(user)
             .vocab(vocab)
-            .correct(correctCount)
-            .incorrect(incorrectCount)
+            .correctCount(correctCount)
+            .incorrectCount(incorrectCount)
             .rememberRate(rememberRate)
             .status(status)
             .createdAt(LocalDateTime.now())

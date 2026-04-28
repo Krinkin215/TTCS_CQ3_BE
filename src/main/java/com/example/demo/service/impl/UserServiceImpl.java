@@ -232,7 +232,7 @@ public class UserServiceImpl implements UserService {
             progress.setUser(user);
             progress.setVocab(vocab);
             progress.setCorrectCount(0);
-            progress.setIncorrectCount(null);
+            progress.setIncorrectCount(0);
         }
 
         //Cộng điểm khi trả lời đúng
@@ -244,11 +244,11 @@ public class UserServiceImpl implements UserService {
 
         //Tính toán tỉ lệ nhớ từ vựng
         int totalAttempts = progress.getCorrectCount() + progress.getIncorrectCount();
-        float rememberRate = ((float) progress.getCorrectCount() / totalAttempts) * 100;
+        float rememberRate = (float) progress.getCorrectCount() / totalAttempts;
         progress.setRememberRate(rememberRate);
 
         // Tự động phân cấp độ Level từ vựng
-        if(rememberRate >= 80 && totalAttempts >= 5) {
+        if(rememberRate >= 0.8f && totalAttempts >= 5) {
             progress.setStatus(VocabStatus.MASTERED);
         } else if(totalAttempts >= 1){
             progress.setStatus(VocabStatus.LEARNING);

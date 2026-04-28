@@ -38,6 +38,9 @@ public class UserVocabProgressEntity {
     @Column(name = "remember_rate")
     private Float rememberRate = 0F;
 
+    @Column(name = "p_forget")
+    private Double pForget;
+
 //    @Column(name = "review_count")
 //    private Integer reviewCount = 0;
 

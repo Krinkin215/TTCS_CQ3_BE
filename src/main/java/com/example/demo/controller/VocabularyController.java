@@ -19,6 +19,21 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 public class VocabularyController {
     private final VocabularyService vocabularyService;
+    private final CsvImportService csvImportService;
+
+    @PostMapping("/import")
+    public ResponseEntity<java.util.Map<String, Object>> importUserVocab(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam("collectionId") Long collectionId) {
+        try {
+            // Hardcoded user ID for now, should extract from SecurityContext later
+            Long userId = 1L;
+            java.util.Map<String, Object> result = csvImportService.importForUser(file, collectionId, userId);
+            return ResponseEntity.ok(result);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("error", e.getMessage()));
+        }
+    }
 
     @PostMapping
     public ResponseEntity<VocabularyResponseDTO> createVocab(@RequestBody VocabularyRequestDTO request){

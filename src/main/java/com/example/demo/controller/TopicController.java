@@ -56,17 +56,19 @@ public class TopicController {
     }
 
     @PostMapping("/{topicId}/vocabularies/import")
-    public ResponseEntity<String> importCSV(@PathVariable Long topicId, @RequestParam("file") MultipartFile file) {
+    public ResponseEntity<?> importCSV(@PathVariable Long topicId, @RequestParam("file") MultipartFile file) {
 
         if(file.isEmpty() || !file.getOriginalFilename().endsWith(".csv")) {
-            return ResponseEntity.badRequest().body("Không đúng định dạng file csv");
+            return ResponseEntity.badRequest().body(java.util.Map.of("error", "Không đúng định dạng file csv"));
         }
         try {
-            String result = csvImportService.importFromCSV(topicId, file);
+            // Tạm thời hardcode adminId = 1L giống AdminVocabularyController
+            Long adminId = 1L; 
+            java.util.Map<String, Object> result = csvImportService.importForAdmin(file, topicId, null, adminId);
             return ResponseEntity.ok(result);
         } catch (Exception e) {
             return ResponseEntity.internalServerError()
-                    .body(e.getMessage());
+                    .body(java.util.Map.of("error", e.getMessage()));
         }
     }
 

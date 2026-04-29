@@ -9,10 +9,14 @@ import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
 @Repository
 public interface CollectionVocabRepository extends JpaRepository<CollectionVocabEntity, Long> {
 
-    boolean existsByCollectionAndVocab(CollectionEntity collection, VocabularyEntity vocab);
+    @Query("SELECT CASE WHEN COUNT(cv) > 0 THEN true ELSE false END FROM CollectionVocabEntity cv " +
+           "WHERE cv.collection.collection_id = :collectionId AND LOWER(cv.vocab.word) = LOWER(:word)")
+    boolean existsByCollectionIdAndWordIgnoreCase(@Param("collectionId") Long collectionId, @Param("word") String word);
 
-    List<CollectionVocabEntity> findByCollection(CollectionEntity collection);
 }

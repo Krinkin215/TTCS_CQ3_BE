@@ -2,15 +2,20 @@ package com.example.demo.service.impl;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 
 import com.example.demo.dto.request.PredictRequestDTO;
+import com.example.demo.dto.response.LearnedVocabItemResponseDTO;
+import com.example.demo.dto.response.LearnedVocabStatsResponseDTO;
 import com.example.demo.dto.response.PredictResponseDTO;
 import com.example.demo.entity.UserEntity;
 import com.example.demo.entity.UserVocabProgressEntity;
 import com.example.demo.entity.VocabularyEntity;
 import com.example.demo.enums.VocabStatus;
+import com.example.demo.exception.NotFoundException;
 import com.example.demo.repository.UserRepository;
 import com.example.demo.repository.UserVocabProgressRepository;
 import com.example.demo.repository.VocabularyRepository;
@@ -29,6 +34,71 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
     private final MLService mlService;
 
     @Override
+    public LearnedVocabStatsResponseDTO getLearnedVocabStats(Long userId) {
+        UserEntity user = userRepository.findById(userId)
+            .orElseThrow(() -> new NotFoundException("Không tìm thấy user"));
+
+        List<UserVocabProgressEntity> progresses = progressRepository.findLatestByUser(user);
+        List<LearnedVocabItemResponseDTO> learnedVocabs = new ArrayList<>();
+
+        int learningCount = 0;
+        int masteredCount = 0;
+        int totalCorrectCount = 0;
+        int totalIncorrectCount = 0;
+
+        for (UserVocabProgressEntity progress : progresses) {
+            VocabStatus status = progress.getStatus();
+            if (status != VocabStatus.LEARNING && status != VocabStatus.MASTERED) {
+                continue;
+            }
+
+            if (status == VocabStatus.LEARNING) {
+                learningCount++;
+            } else {
+                masteredCount++;
+            }
+
+            VocabularyEntity vocab = progress.getVocab();
+            int correctCount = progress.getCorrectCount() != null ? progress.getCorrectCount() : 0;
+            int incorrectCount = progress.getIncorrectCount() != null ? progress.getIncorrectCount() : 0;
+            LocalDateTime lastLearn = progress.getLastLearn() != null ? progress.getLastLearn() : progress.getCreatedAt();
+
+            totalCorrectCount += correctCount;
+            totalIncorrectCount += incorrectCount;
+
+            learnedVocabs.add(LearnedVocabItemResponseDTO.builder()
+                .vocabId(vocab.getVocabId())
+                .word(vocab.getWord())
+                .meaning(vocab.getMeaning())
+                .wordType(vocab.getWordType())
+                .pronunciation(vocab.getPronunciation())
+                .example(vocab.getExample())
+                .audio(vocab.getAudio())
+                .level(vocab.getLevel())
+                .lessonId(vocab.getLesson() != null ? vocab.getLesson().getLessonId() : null)
+                .lessonName(vocab.getLesson() != null ? vocab.getLesson().getLessonName() : null)
+                .status(status)
+                .correctCount(correctCount)
+                .incorrectCount(incorrectCount)
+                .pForget(progress.getPForget())
+                .lastLearn(lastLearn)
+                .build());
+        }
+
+        int totalLearned = learnedVocabs.size();
+
+        return LearnedVocabStatsResponseDTO.builder()
+            .userId(user.getUserId())
+            .totalLearned(totalLearned)
+            .learningCount(learningCount)
+            .masteredCount(masteredCount)
+            .totalCorrectCount(totalCorrectCount)
+            .totalIncorrectCount(totalIncorrectCount)
+            .learnedVocabs(learnedVocabs)
+            .build();
+    }
+
+    @Override
     @Transactional
     public void updateProgress(Long userId, Long vocabId, boolean isCorrect){
         UserEntity user = userRepository.findById(userId)
@@ -44,8 +114,8 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
 
 
         if (last != null){
-            correctCount = last.getCorrect();
-            incorrectCount = last.getIncorrect();
+            correctCount = last.getCorrectCount() != null ? last.getCorrectCount() : 0;
+            incorrectCount = last.getIncorrectCount() != null ? last.getIncorrectCount() : 0;
             daysSinceLastLearn = (int)ChronoUnit.DAYS.between(last.getCreatedAt(), LocalDateTime.now());
         }
         
@@ -75,9 +145,9 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
         PredictResponseDTO response = mlService.predict(request);
         double pForget = response.getP_forget();
         VocabStatus status;
-        if (total < 3) {
+        if (total == 0) {
             status = VocabStatus.NEW;
-        } else if (pForget < 0.2f && total >= 5) {
+        } else if (pForget < 0.2f && total >= 1) {
             status = VocabStatus.MASTERED;
         } else {
             status = VocabStatus.LEARNING;
@@ -89,9 +159,10 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
         UserVocabProgressEntity newProgress = UserVocabProgressEntity.builder()
             .user(user)
             .vocab(vocab)
-            .correct(correctCount)
-            .incorrect(incorrectCount)
+            .correctCount(correctCount)
+            .incorrectCount(incorrectCount)
             .rememberRate(rememberRate)
+            .pForget(pForget)
             .status(status)
             .createdAt(LocalDateTime.now())
             .build();
@@ -99,4 +170,3 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
         progressRepository.save(newProgress);
     }
 }
-

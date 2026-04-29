@@ -67,6 +67,17 @@ public class UserController {
         return ResponseEntity.ok(userService.update(email, request));
     }
 
+    @PostMapping("/me/avatar")
+    public ResponseEntity<String> uploadAvatar(Authentication authentication, @RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
+        try {
+            String email = authentication.getName();
+            String avatarUrl = userService.uploadAvatar(email, file);
+            return ResponseEntity.ok(avatarUrl);
+        } catch (java.io.IOException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Lỗi khi tải ảnh lên");
+        }
+    }
+
     @PostMapping("/me/vocab-progress")
     public ResponseEntity<String> updateVocabProgress(Authentication authentication, @Valid @RequestBody VocabProgressRequestDTO request) {
         String email = authentication.getName();

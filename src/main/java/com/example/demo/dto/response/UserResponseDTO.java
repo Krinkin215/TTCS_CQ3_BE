@@ -8,6 +8,8 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -17,11 +19,17 @@ public class UserResponseDTO {
     private String fullName;
     private String username;
     private String email;
-    private LocalDate dateOfBirth;
-    private String role;
-    private LocalDateTime createdAt;
 
-    //tính toán, sinh ra từ bảng khác
+    //trả đúng format frontend
+    @JsonProperty("date_of_birth")
+    private String dateOfBirth;
+
+    private String role;
+    private String createdAt;
+
     private Integer totalScore;
     private Integer rank;
+
+    @JsonProperty("avatarUrl")
+    private String avatarUrl;
 }

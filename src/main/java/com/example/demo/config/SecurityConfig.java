@@ -47,7 +47,8 @@ public class SecurityConfig {
             "/api/leaderboard",   //leaderboard public - guest có thể xem, nếu có JWT thì FE gửi token để highlight user hiện tại
             "/swagger-ui/**",
             "/v3/api-docs/**",
-            "/error"
+            "/error",
+            
     };
 
     @Bean

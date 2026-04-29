@@ -52,4 +52,7 @@ public class GameSessionEntity {
     @Column(name = "start_at")
     private LocalDateTime startAt;
 
+    @Column(name = "is_finish")
+    private boolean isFinish;
+
 }

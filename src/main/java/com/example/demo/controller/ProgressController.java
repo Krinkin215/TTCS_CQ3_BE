@@ -1,7 +1,9 @@
 package com.example.demo.controller;
 
+import com.example.demo.dto.response.LearnedVocabStatsResponseDTO;
 import com.example.demo.service.UserVocabProgressService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -20,5 +22,10 @@ public class ProgressController {
     ) {
         progressService.updateProgress(userId, vocabId, isCorrect);
         return "Update thành công!";
+    }
+
+    @GetMapping("/learned-statistics")
+    public ResponseEntity<LearnedVocabStatsResponseDTO> getLearnedVocabStats(@RequestParam Long userId) {
+        return ResponseEntity.ok(progressService.getLearnedVocabStats(userId));
     }
 }

@@ -10,13 +10,13 @@ import org.apache.catalina.User;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "favourite_vocab")
+@Table(name = "favorite_vocab")
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 
-public class FavouriteVocabEntity {
+public class FavoriteVocabEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

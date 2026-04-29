@@ -1,5 +1,6 @@
 package com.example.demo.dto.request;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -10,18 +11,25 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class UserUpdateDTO {
 
-    //String se dung @NotBlank
-    @NotBlank(message = "Vui lòng không để trống họ và tên")
-    @Size(max = 100)
+    private String username;
+
     private String fullName;
 
-    //LocalDate se dung @NotNull
-    @NotNull(message = "Vui lòng không để trống ngày sinh")
-    private LocalDate dateOfBirth;
+    @Email(message = "Email không hợp lệ")
+    private String email;
+
+    @JsonProperty("date_of_birth")
+    private String dateOfBirth; //đổi sang String tráng lỗi parse JSON
+
+    @JsonProperty("avatarUrl")
+    private String avatarUrl;
 }
+

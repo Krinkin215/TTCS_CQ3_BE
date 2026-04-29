@@ -20,6 +20,7 @@ public class CollectionVocabEntity {
     @Column(name = "id")
     private Long id;
 
+    @com.fasterxml.jackson.annotation.JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "collection_id")
     private CollectionEntity collection;

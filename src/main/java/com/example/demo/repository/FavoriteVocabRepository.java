@@ -1,10 +1,10 @@
 package com.example.demo.repository;
 
-import com.example.demo.entity.FavouriteVocabEntity;
+import com.example.demo.entity.FavoriteVocabEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface FavouriteVocabRepository extends JpaRepository<FavouriteVocabEntity, Long> {
+public interface FavoriteVocabRepository extends JpaRepository<FavoriteVocabEntity, Long> {
 
 }

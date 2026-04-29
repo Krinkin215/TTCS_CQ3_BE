@@ -14,6 +14,7 @@ import com.example.demo.repository.UserStreakRepository;
 import com.example.demo.repository.UserVocabProgressRepository;
 import com.example.demo.repository.VocabularyRepository;
 import com.example.demo.service.UserService;
+import com.example.demo.service.CloudinaryService;
 import com.example.demo.exception.NotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,7 @@ import org.springframework.stereotype.Service;
 
 import javax.sound.midi.VoiceStatus;
 import java.lang.reflect.Array;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
@@ -36,6 +38,7 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder passwordEncoder;
     private final VocabularyRepository vocabularyRepository;
     private final UserVocabProgressRepository userVocabProgressRepository;
+    private final CloudinaryService cloudinaryService;
 
     //PasswordEncoder la bean khai bao trong SecurityConfig
     //Dung BCrypt de hash password, khong luu mat khau that vao DB
@@ -43,14 +46,19 @@ public class UserServiceImpl implements UserService {
     //Method này chuyển Entity sang DTO, dùng chung cho register và login (toResponseDTO)
     private UserResponseDTO toResponseDTO(UserEntity user) {
         return UserResponseDTO.builder()
-                .fullName(user.getFullName())
-                .email(user.getEmail())
-                .dateOfBirth(user.getDateOfBirth())
-                // .totalScore(user.getTotalScore())
-                // .rank(user.getRank())
-                .role(user.getRole().name()) //.name() chuyen enum -> String: "USER" or "ADMIN"
-                .createdAt(user.getCreatedAt())
-                .build();
+            .userId(user.getUserId())
+            .username(user.getUsername())
+            .fullName(user.getFullName())
+            .email(user.getEmail())
+            .dateOfBirth(
+                user.getDateOfBirth() != null 
+                ? user.getDateOfBirth().toString() 
+                : null
+            )
+            .avatarUrl(user.getAvatarUrl())
+            .role(user.getRole().name())
+            .createdAt(user.getCreatedAt().toString())
+            .build();
     }
 
 //    private final JwtService jwtService;
@@ -139,10 +147,43 @@ public class UserServiceImpl implements UserService {
 
         UserEntity user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new NotFoundException("Người dùng chưa đăng ký tài khoản"));
-        user.setFullName(request.getFullName());
-        user.setDateOfBirth(request.getDateOfBirth());
+        if (request.getUsername() != null) {
+            user.setUsername(request.getUsername());
+        }
+
+        if (request.getFullName() != null) {
+            user.setFullName(request.getFullName());
+        }
+
+        if (request.getEmail() != null) {
+            user.setEmail(request.getEmail());
+        }
+
+        // String → LocalDate
+        if (request.getDateOfBirth() != null) {
+            user.getDateOfBirth().toString();
+        }
+
+        if (request.getAvatarUrl() != null) {
+            user.setAvatarUrl(request.getAvatarUrl());
+        }
 
         return toResponseDTO(userRepository.save(user));
+    }
+
+    @Transactional
+    @Override
+    public String uploadAvatar(String email, org.springframework.web.multipart.MultipartFile file) throws java.io.IOException {
+        UserEntity user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new NotFoundException("Người dùng chưa đăng ký tài khoản"));
+
+        String fileName = "avatar_" + user.getUserId() + "_" + System.currentTimeMillis();
+        String avatarUrl = cloudinaryService.uploadImage(file, fileName);
+        
+        user.setAvatarUrl(avatarUrl);
+        userRepository.save(user);
+        
+        return avatarUrl;
     }
 
     //Phần dưới này là thao tác Admin - User
@@ -190,24 +231,24 @@ public class UserServiceImpl implements UserService {
         if(progress.getId() == null) {
             progress.setUser(user);
             progress.setVocab(vocab);
-            progress.setCorrect(0);
-            progress.setIncorrect(0);
+            progress.setCorrectCount(0);
+            progress.setIncorrectCount(0);
         }
 
         //Cộng điểm khi trả lời đúng
         if(request.getIsCorrect()) {
-            progress.setCorrect(progress.getCorrect() + 1);
+            progress.setCorrectCount(progress.getCorrectCount() + 1);
         } else {
-            progress.setIncorrect(progress.getIncorrect() + 1);
+            progress.setIncorrectCount(progress.getIncorrectCount() + 1);
         }
 
         //Tính toán tỉ lệ nhớ từ vựng
-        int totalAttempts = progress.getCorrect() + progress.getIncorrect();
-        float rememberRate = ((float) progress.getCorrect() / totalAttempts) * 100;
+        int totalAttempts = progress.getCorrectCount() + progress.getIncorrectCount();
+        float rememberRate = (float) progress.getCorrectCount() / totalAttempts;
         progress.setRememberRate(rememberRate);
 
         // Tự động phân cấp độ Level từ vựng
-        if(rememberRate >= 80 && totalAttempts >= 5) {
+        if(rememberRate >= 0.8f && totalAttempts >= 5) {
             progress.setStatus(VocabStatus.MASTERED);
         } else if(totalAttempts >= 1){
             progress.setStatus(VocabStatus.LEARNING);

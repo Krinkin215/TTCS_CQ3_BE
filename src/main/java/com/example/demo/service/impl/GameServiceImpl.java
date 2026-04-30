@@ -147,20 +147,20 @@ public class GameServiceImpl implements GameService{
             if(progress.getId() == null) {
                 progress.setUser(user);
                 progress.setVocab(vocab);
-                progress.setCorrect(0);
-                progress.setIncorrect(0);
+                progress.setCorrectCount(0);
+                progress.setIncorrectCount(0);
             }
 
             // Cong/Tru diem tien do
             if(logDTO.getIsCorrect()) {
-                progress.setCorrect(progress.getCorrect() + 1);
+                progress.setCorrectCount(progress.getCorrectCount() + 1);
             }  else {
-                progress.setIncorrect(progress.getIncorrect() + 1);
+                progress.setIncorrectCount(progress.getIncorrectCount() + 1);
             }
 
             // Tinh ti le thuoc tu vung
-            int totalAttempts = progress.getCorrect() + progress.getIncorrect();
-            float rememberRate = ((float) progress.getCorrect() / totalAttempts) * 100;
+            int totalAttempts = progress.getCorrectCount() + progress.getIncorrectCount();
+            float rememberRate = ((float) progress.getCorrectCount() / totalAttempts) * 100;
             progress.setRememberRate(rememberRate);
 
             // Phan cap do level tu vung

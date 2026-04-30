@@ -22,6 +22,7 @@ public class TopicEntity {
     @Column(name = "topic_name", nullable = false)
     private String topicName;
 
-    @Column(name = "image")
+    @Lob
+    @Column(name = "image", columnDefinition = "LONGTEXT")
     private String image;
 }

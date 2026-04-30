@@ -11,5 +11,7 @@ import java.util.Optional;
 public interface LessonRepository extends JpaRepository<LessonEntity, Long> {
 
     Optional<LessonEntity> findByLessonNameAndTopic(String lessonName, TopicEntity topic);
+    
+    void deleteByTopic(TopicEntity topic);
 
 }

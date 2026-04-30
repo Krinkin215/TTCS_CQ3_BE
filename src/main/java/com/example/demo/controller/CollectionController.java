@@ -1,11 +1,12 @@
 package com.example.demo.controller;
 
-// import com.example.demo.dto.request.CreateCollectionRequest;
+import com.example.demo.dto.request.CreateCollectionRequest;
+import com.example.demo.dto.response.CollectionResponseDTO;
 import com.example.demo.dto.response.CollectionVocabResponse;
-import com.example.demo.entity.CollectionEntity;
-// import com.example.demo.security.UserPrincipal;
+import com.example.demo.security.CustomUserDetails;
 import com.example.demo.service.CollectionService;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
@@ -22,56 +23,61 @@ public class CollectionController {
 
     private final CollectionService collectionService;
 
-    // // 🔹 1. Lấy danh sách collection
-    // @GetMapping
-    // public ResponseEntity<List<CollectionEntity>> getCollections(
-    //         @AuthenticationPrincipal UserPrincipal user) {
+    // 🔹 1. Lấy danh sách collection của user đang đăng nhập
+    @GetMapping
+    public ResponseEntity<List<CollectionResponseDTO>> getCollections(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
-    //     List<CollectionEntity> collections =
-    //             collectionService.getUserCollections(user.getId());
+        Long userId = userDetails.getUser().getUserId();
+        return ResponseEntity.ok(collectionService.getUserCollections(userId));
+    }
 
-    //     return ResponseEntity.ok(collections);
-    // }
+    // 🔹 2. Tạo collection
+    @PostMapping
+    public ResponseEntity<CollectionResponseDTO> createCollection(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @Valid @RequestBody CreateCollectionRequest request) {
 
-    // // 🔹 2. Tạo collection
-    // @PostMapping
-    // public ResponseEntity<CollectionEntity> createCollection(
-    //         @AuthenticationPrincipal UserPrincipal user,
-    //         @RequestBody CreateCollectionRequest request) {
+        Long userId = userDetails.getUser().getUserId();
+        CollectionResponseDTO collection =
+                collectionService.createCollection(userId, request.getName());
 
-    //     CollectionEntity collection = collectionService.createCollection(
-    //             user.getId(),
-    //             request.getName(),
-    //             request.getDescription()
-    //     );
+        return ResponseEntity.status(HttpStatus.CREATED).body(collection);
+    }
 
-    //     return ResponseEntity.status(HttpStatus.CREATED).body(collection);
-    // }
+    // 🔹 3. Xóa collection
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteCollection(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long id) {
 
-    // // 🔹 3. Xóa collection
-    // @DeleteMapping("/{id}")
-    // public ResponseEntity<Void> deleteCollection(@PathVariable Long id) {
-    //     collectionService.deleteCollection(id);
-    //     return ResponseEntity.noContent().build(); // 204
-    // }
+        Long userId = userDetails.getUser().getUserId();
+        collectionService.deleteCollection(userId, id);
+        return ResponseEntity.noContent().build(); // 204
+    }
 
     // 🔹 4. Lấy vocab trong collection
     @GetMapping("/{id}/vocabs")
-    public ResponseEntity<List<CollectionVocabResponse>> getVocabs(@PathVariable Long id) {
+    public ResponseEntity<List<CollectionVocabResponse>> getVocabs(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long id) {
 
+        Long userId = userDetails.getUser().getUserId();
         List<CollectionVocabResponse> vocabs =
-                collectionService.getVocabsInCollection(id);
+                collectionService.getVocabsInCollection(userId, id);
 
         return ResponseEntity.ok(vocabs);
     }
 
-    // // 🔹 5. Thêm vocab vào collection
-    // @PostMapping("/{id}/vocabs/{vocabId}")
-    // public ResponseEntity<Void> addVocab(
-    //         @PathVariable Long id,
-    //         @PathVariable Long vocabId) {
+    // 🔹 5. Thêm vocab vào collection
+    @PostMapping("/{id}/vocabs/{vocabId}")
+    public ResponseEntity<Void> addVocab(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long id,
+            @PathVariable Long vocabId) {
 
-    //     collectionService.addVocabToCollection(id, vocabId);
-    //     return ResponseEntity.status(HttpStatus.CREATED).build();
-    // }
+        Long userId = userDetails.getUser().getUserId();
+        collectionService.addVocabToCollection(userId, id, vocabId);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }
 }

@@ -13,4 +13,5 @@ public interface VocabularyService {
     void deleteVocab(Long id);
 
     List<VocabularyResponseDTO> getVocabsByTopicId(Long topicId);
+    List<VocabularyResponseDTO> getVocabsByCreatedBy(Long createdBy);
 }

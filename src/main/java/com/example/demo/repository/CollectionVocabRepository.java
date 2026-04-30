@@ -2,7 +2,6 @@ package com.example.demo.repository;
 
 import com.example.demo.entity.CollectionEntity;
 import com.example.demo.entity.CollectionVocabEntity;
-import com.example.demo.entity.VocabularyEntity;
 
 import java.util.List;
 
@@ -15,8 +14,21 @@ import org.springframework.data.repository.query.Param;
 @Repository
 public interface CollectionVocabRepository extends JpaRepository<CollectionVocabEntity, Long> {
 
-    @Query("SELECT CASE WHEN COUNT(cv) > 0 THEN true ELSE false END FROM CollectionVocabEntity cv " +
-           "WHERE cv.collection.collection_id = :collectionId AND LOWER(cv.vocab.word) = LOWER(:word)")
-    boolean existsByCollectionIdAndWordIgnoreCase(@Param("collectionId") Long collectionId, @Param("word") String word);
+    List<CollectionVocabEntity> findByCollection(CollectionEntity collection);
+
+    int countByCollection(CollectionEntity collection);
+
+    boolean existsByCollection_CollectionIdAndVocab_VocabId(Long collectionId, Long vocabId);
+
+    @Query("""
+    SELECT CASE WHEN COUNT(cv) > 0 THEN true ELSE false END
+    FROM CollectionVocabEntity cv
+    WHERE cv.collection.collectionId = :collectionId
+    AND LOWER(cv.vocab.word) = LOWER(:word)
+    """)
+    boolean existsByCollectionIdAndWordIgnoreCase(@Param("collectionId") Long collectionId,
+                                                @Param("word") String word);
+
+    void deleteByVocab_Lesson_Topic_TopicId(Long topicId);
 
 }

@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.Map;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -28,6 +29,15 @@ public class GlobalExceptionHandler {
                 .body(Map.of(
                         "success", false,
                         "message", ex.getMessage()
+                ));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<?> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return ResponseEntity.badRequest()
+                .body(Map.of(
+                        "success", false,
+                        "message", "Tham số không hợp lệ: " + ex.getName()
                 ));
     }
 

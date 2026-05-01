@@ -56,8 +56,8 @@ public class UserServiceImpl implements UserService {
                 : null
             )
             .avatarUrl(user.getAvatarUrl())
-            .role(user.getRole().name())
-            .createdAt(user.getCreatedAt().toString())
+            .role(user.getRole() != null ? user.getRole().name() : "USER")
+            .createdAt(user.getCreatedAt() != null ? user.getCreatedAt().toString() : null)
             .build();
     }
 

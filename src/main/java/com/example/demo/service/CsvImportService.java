@@ -101,7 +101,7 @@ public class CsvImportService {
                         .meaning(meaning)
                         .level(level)
                         .example(example)
-                        .createBy(userId)
+                        .createdBy(userId)
                         .lesson(null) // User created vocab does not belong to a specific lesson by default
                         .build();
 
@@ -209,7 +209,7 @@ public class CsvImportService {
                 vocab.setPronunciation(pronunciation);
                 vocab.setExample(example);
                 vocab.setLevel(level);
-                vocab.setCreateBy(adminId);
+                vocab.setCreatedBy(adminId);
 
                 vocabList.add(vocab);
                 successCount++;

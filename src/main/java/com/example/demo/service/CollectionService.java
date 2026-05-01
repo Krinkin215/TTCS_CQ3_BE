@@ -1,19 +1,19 @@
 package com.example.demo.service;
 
 import com.example.demo.dto.response.CollectionVocabResponse;
-import com.example.demo.entity.CollectionEntity;
+import com.example.demo.dto.response.CollectionResponseDTO;
 
 import java.util.List;
 
 public interface CollectionService {
 
-    // List<CollectionEntity> getUserCollections(Long userId);
+    List<CollectionResponseDTO> getUserCollections(Long userId);
 
-    // CollectionEntity createCollection(Long userId, String name, String description);
+    CollectionResponseDTO createCollection(Long userId, String collectionName);
 
-    // void deleteCollection(Long collectionId);
+    void deleteCollection(Long userId, Long collectionId);
 
-    // void addVocabToCollection(Long collectionId, Long vocabId);
+    void addVocabToCollection(Long userId, Long collectionId, Long vocabId);
 
-    List<CollectionVocabResponse> getVocabsInCollection(Long collectionId);
+    List<CollectionVocabResponse> getVocabsInCollection(Long userId, Long collectionId);
 }

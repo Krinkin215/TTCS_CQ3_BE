@@ -21,6 +21,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.Arrays;
 import java.util.List;
 
 @Configuration
@@ -62,6 +63,7 @@ public class SecurityConfig {
                         //.anyRequest().permitAll()  //tam thoi cho phep tat ca
                         .requestMatchers(PUBLIC_URLS).permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/collections", "/api/collections/**").authenticated()
                         //.requestMatchers(HttpMethod.POST, "/api/vocab/import").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/vocabularies").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/vocabularies/**").hasRole("ADMIN")
@@ -90,7 +92,10 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of(allowedOrigins));
+        config.setAllowedOrigins(Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
+                .toList());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);

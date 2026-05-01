@@ -41,6 +41,16 @@ public class VocabularyController {
         return ResponseEntity.status(HttpStatus.CREATED).body(vocabularyService.createVocab(request));
     }
 
+    @GetMapping("/user")
+    public ResponseEntity<List<VocabularyResponseDTO>> getUserVocabularies(){
+        org.springframework.security.core.Authentication authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof com.example.demo.security.CustomUserDetails) {
+            Long userId = ((com.example.demo.security.CustomUserDetails) authentication.getPrincipal()).getUser().getUserId();
+            return ResponseEntity.ok(vocabularyService.getVocabsByCreatedBy(userId));
+        }
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+    }
+
 
     @GetMapping("/{id}")
     public ResponseEntity<VocabularyResponseDTO> getVocabById(@PathVariable Long id){

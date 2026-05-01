@@ -23,6 +23,8 @@ public interface UserVocabProgressRepository extends JpaRepository<UserVocabProg
 
     UserVocabProgressEntity findTopByUserAndVocabOrderByCreatedAtDesc(UserEntity user, VocabularyEntity vocab);
 
+    void deleteByVocab_Lesson_Topic_TopicId(Long topicId);
+
     //lấy vocab dự đoán xác suất quên từ vựng
     @Query("""
             SELECT p FROM UserVocabProgressEntity p

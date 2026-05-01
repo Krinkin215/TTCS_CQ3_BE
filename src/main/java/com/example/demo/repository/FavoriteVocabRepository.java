@@ -7,4 +7,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface FavoriteVocabRepository extends JpaRepository<FavoriteVocabEntity, Long> {
 
+    void deleteByVocab_Lesson_Topic_TopicId(Long topicId);
+
 }

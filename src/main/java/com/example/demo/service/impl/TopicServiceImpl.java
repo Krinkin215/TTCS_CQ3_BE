@@ -4,11 +4,18 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.example.demo.dto.request.TopicRequestDTO;
 import com.example.demo.dto.response.TopicResponseDTO;
 import com.example.demo.entity.TopicEntity;
 import com.example.demo.repository.TopicRepository;
+import com.example.demo.repository.LessonRepository;
+import com.example.demo.repository.VocabularyRepository;
+import com.example.demo.repository.GameLogRepository;
+import com.example.demo.repository.FavoriteVocabRepository;
+import com.example.demo.repository.UserVocabProgressRepository;
+import com.example.demo.repository.CollectionVocabRepository;
 import com.example.demo.service.TopicService;
 import com.example.demo.exception.NotFoundException;
 
@@ -16,8 +23,15 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class TopicServiceImpl implements TopicService {
     private final TopicRepository topicRepository;
+    private final LessonRepository lessonRepository;
+    private final VocabularyRepository vocabularyRepository;
+    private final GameLogRepository gameLogRepository;
+    private final FavoriteVocabRepository favoriteVocabRepository;
+    private final UserVocabProgressRepository userVocabProgressRepository;
+    private final CollectionVocabRepository collectionVocabRepository;
     
     @Override
     public TopicResponseDTO createTopic(TopicRequestDTO request){
@@ -71,6 +85,19 @@ public class TopicServiceImpl implements TopicService {
 
     @Override
     public void deleteTopic(Long id) {
+        // Kiểm tra Topic có tồn tại không
+        TopicEntity topic = topicRepository.findById(id)
+            .orElseThrow(() -> new NotFoundException("Không tìm thấy topic"));
+
+        // Xóa các bảng phụ thuộc vào vocabs trước
+        userVocabProgressRepository.deleteByVocab_Lesson_Topic_TopicId(id);
+        favoriteVocabRepository.deleteByVocab_Lesson_Topic_TopicId(id);
+        collectionVocabRepository.deleteByVocab_Lesson_Topic_TopicId(id);
+        gameLogRepository.deleteByVocab_Lesson_Topic_TopicId(id);
+
+        // Xóa vocab và lesson trước khi xóa topic
+        vocabularyRepository.deleteByLesson_Topic_TopicId(id);
+        lessonRepository.deleteByTopic(topic);
         topicRepository.deleteById(id);
     }
 }

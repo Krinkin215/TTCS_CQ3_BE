@@ -42,11 +42,13 @@ public class VocabularyServiceImpl implements VocabularyService {
 
     @Override
     public VocabularyResponseDTO createVocab(VocabularyRequestDTO request){
-        LessonEntity lesson = lessonRepository.findById(request.getLessonId())
-            .orElseThrow(() -> new NotFoundException("Không tìm thấy lesson"));
+        LessonEntity lesson = null;
+        if (request.getLessonId() != null) {
+            lesson = lessonRepository.findById(request.getLessonId())
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy lesson"));
+        }
 
         VocabularyEntity vocab = new VocabularyEntity();
-        //vocab.setAudio(request.getAudio());
         vocab.setLesson(lesson);
         vocab.setWord(request.getWord());
         vocab.setWordType(request.getWordType());
@@ -54,6 +56,13 @@ public class VocabularyServiceImpl implements VocabularyService {
         vocab.setPronunciation(request.getPronunciation());
         vocab.setExample(request.getExample());
         vocab.setLevel(request.getLevel());
+
+        // Extract user id from SecurityContext
+        org.springframework.security.core.Authentication authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof com.example.demo.security.CustomUserDetails) {
+            Long userId = ((com.example.demo.security.CustomUserDetails) authentication.getPrincipal()).getUser().getUserId();
+            vocab.setCreatedBy(userId);
+        }
 
         // Audio generation now handled by Frontend
         vocab.setAudio(null);
@@ -67,8 +76,8 @@ public class VocabularyServiceImpl implements VocabularyService {
                 .level(vocab.getLevel())
                 .meaning(vocab.getMeaning())
                 .pronunciation(vocab.getPronunciation())
-                .lessonId(vocab.getLesson().getLessonId())
-                .lessonName(vocab.getLesson().getLessonName())
+                .lessonId(vocab.getLesson() != null ? vocab.getLesson().getLessonId() : null)
+                .lessonName(vocab.getLesson() != null ? vocab.getLesson().getLessonName() : null)
                 .word(vocab.getWord())
                 .wordType(vocab.getWordType())
                 .build();
@@ -169,6 +178,14 @@ public class VocabularyServiceImpl implements VocabularyService {
                         .audio(entity.getAudio())
                         .level(entity.getLevel())
                         .build())
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<VocabularyResponseDTO> getVocabsByCreatedBy(Long createdBy) {
+        return vocabularyRepository.findByCreatedBy(createdBy)
+                .stream()
+                .map(this::toResponseDTO)
                 .collect(Collectors.toList());
     }
 }

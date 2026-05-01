@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.example.demo.dto.request.LessonRequestDTO;
 import com.example.demo.dto.response.LessonResponseDTO;
@@ -11,6 +12,7 @@ import com.example.demo.entity.LessonEntity;
 import com.example.demo.entity.TopicEntity;
 import com.example.demo.repository.LessonRepository;
 import com.example.demo.repository.TopicRepository;
+import com.example.demo.repository.VocabularyRepository;
 import com.example.demo.service.LessonService;
 import com.example.demo.exception.NotFoundException;
 
@@ -18,9 +20,11 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class LessonServiceImpl implements LessonService {
     private final LessonRepository lessonRepository;
     private final TopicRepository topicRepository;
+    private final VocabularyRepository vocabularyRepository;
 
     @Override
     public LessonResponseDTO createLesson(LessonRequestDTO request){
@@ -98,6 +102,14 @@ public class LessonServiceImpl implements LessonService {
 
     @Override
     public void deleteLesson(Long id){
+        // Kiểm tra Lesson có tồn tại không
+        LessonEntity lesson = lessonRepository.findById(id)
+            .orElseThrow(() -> new NotFoundException("Không tìm thấy lesson"));
+        
+        // Xóa tất cả Vocabularies của Lesson trước
+        vocabularyRepository.deleteByLesson(lesson);
+        
+        // Sau đó xóa Lesson
         lessonRepository.deleteById(id);
     }
 }

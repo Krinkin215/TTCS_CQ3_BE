@@ -1,10 +1,14 @@
 package com.example.demo.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import com.example.demo.dto.response.VocabularyResponseDTO;
 import com.example.demo.service.CsvImportService;
 import com.example.demo.service.VocabularyService;
+
+import jakarta.validation.Valid;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -26,7 +30,7 @@ public class TopicController {
     private final VocabularyService vocabularyService;
 
     @PostMapping
-    public ResponseEntity<TopicResponseDTO> createTopic(@RequestBody TopicRequestDTO request){
+    public ResponseEntity<TopicResponseDTO> createTopic(@Valid @RequestBody TopicRequestDTO request){
         return ResponseEntity.status(HttpStatus.CREATED).body(topicService.createTopic(request));
     }
 
@@ -56,24 +60,42 @@ public class TopicController {
     }
 
     @PostMapping("/{topicId}/vocabularies/import")
-    public ResponseEntity<?> importCSV(@PathVariable Long topicId, @RequestParam("file") MultipartFile file) {
+    public ResponseEntity<?> importCSV(@PathVariable String topicId, @RequestParam("file") MultipartFile file) {
+        Long parsedTopicId = parseTopicId(topicId);
 
         if(file.isEmpty() || !file.getOriginalFilename().endsWith(".csv")) {
-            return ResponseEntity.badRequest().body(java.util.Map.of("error", "Không đúng định dạng file csv"));
+            return ResponseEntity.badRequest().body(Map.of("error", "Không đúng định dạng file csv"));
         }
         try {
             // Tạm thời hardcode adminId = 1L giống AdminVocabularyController
             Long adminId = 1L; 
-            java.util.Map<String, Object> result = csvImportService.importForAdmin(file, topicId, null, adminId);
+            Map<String, Object> result = csvImportService.importForAdmin(file, parsedTopicId, null, adminId);
             return ResponseEntity.ok(result);
         } catch (Exception e) {
             return ResponseEntity.internalServerError()
-                    .body(java.util.Map.of("error", e.getMessage()));
+                    .body(Map.of("error", e.getMessage()));
         }
     }
 
     @GetMapping("/{id}/vocabularies")
-    public ResponseEntity<List<VocabularyResponseDTO>> getVocabsByTopicId(@PathVariable("id") Long topicId) {
-        return ResponseEntity.ok(vocabularyService.getVocabsByTopicId(topicId));
+    public ResponseEntity<List<VocabularyResponseDTO>> getVocabsByTopicId(@PathVariable("id") String topicId) {
+        Long parsedTopicId = parseTopicId(topicId);
+        return ResponseEntity.ok(vocabularyService.getVocabsByTopicId(parsedTopicId));
+    }
+
+    private Long parseTopicId(String topicId) {
+        if (topicId == null || topicId.isBlank() || "undefined".equalsIgnoreCase(topicId)) {
+            throw new IllegalArgumentException("Topic ID không hợp lệ");
+        }
+
+        try {
+            Long parsedTopicId = Long.valueOf(topicId);
+            if (parsedTopicId <= 0) {
+                throw new IllegalArgumentException("Topic ID không hợp lệ");
+            }
+            return parsedTopicId;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Topic ID không hợp lệ");
+        }
     }
 }

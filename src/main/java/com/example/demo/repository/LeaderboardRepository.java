@@ -34,8 +34,9 @@ public interface LeaderboardRepository extends JpaRepository<UserEntity, Long> {
             SELECT
                 u.user_id        AS userId,
                 u.username       AS username,
+                u.full_name      AS fullName,
                 u.email          AS email,
-                u.avatar_url     AS avatarUrl,
+                u.avatar         AS avatarUrl,
                 COALESCE(SUM(gs.score), 0)  AS totalScore,
                 COALESCE(us.current_streak, 0) AS currentStreak
             FROM `user` u
@@ -51,7 +52,7 @@ public interface LeaderboardRepository extends JpaRepository<UserEntity, Long> {
                 )
             LEFT JOIN user_streak us ON us.user_id = u.user_id
             WHERE u.role = 'USER'
-            GROUP BY u.user_id, u.username, u.email, u.avatar_url, us.current_streak
+            GROUP BY u.user_id, u.username, u.full_name, u.email, u.avatar, us.current_streak
             ORDER BY totalScore DESC, currentStreak DESC
             LIMIT :limit
             """,
@@ -77,15 +78,16 @@ public interface LeaderboardRepository extends JpaRepository<UserEntity, Long> {
             SELECT
                 u.user_id        AS userId,
                 u.username       AS username,
+                u.full_name      AS fullName,
                 u.email          AS email,
-                u.avatar_url     AS avatarUrl,
+                u.avatar         AS avatarUrl,
                 COALESCE(SUM(gs.score), 0)  AS totalScore,
                 COALESCE(us.current_streak, 0) AS currentStreak
             FROM `user` u
             LEFT JOIN game_session gs ON gs.user_id = u.user_id
             LEFT JOIN user_streak us ON us.user_id = u.user_id
             WHERE u.role = 'USER'
-            GROUP BY u.user_id, u.username, u.email, u.avatar_url, us.current_streak
+            GROUP BY u.user_id, u.username, u.full_name, u.email, u.avatar, us.current_streak
             ORDER BY currentStreak DESC, totalScore DESC
             LIMIT :limit
             """,

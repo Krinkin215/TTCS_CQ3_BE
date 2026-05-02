@@ -62,6 +62,9 @@ public class CollectionServiceImpl implements CollectionService {
     public void deleteCollection(Long userId, Long collectionId) {
         CollectionEntity collection = collectionRepository.findByCollectionIdAndUser_UserId(collectionId, userId)
                 .orElseThrow(() -> new RuntimeException("Collection not found or access denied"));
+        if ("Từ vựng của tôi".equals(collection.getCollectionName())) {
+            throw new RuntimeException("Không thể xóa bộ từ vựng mặc định này");
+        }
         collectionRepository.delete(collection);
     }
 

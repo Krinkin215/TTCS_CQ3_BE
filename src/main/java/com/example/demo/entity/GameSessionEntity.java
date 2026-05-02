@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.NoArgsConstructor;
-import org.hibernate.boot.jaxb.SourceType;
+import com.example.demo.enums.SourceType;
 
 import java.time.LocalDateTime;
 
@@ -45,6 +45,9 @@ public class GameSessionEntity {
 
     @Column(name = "score")
     private Integer score = 0;
+
+    @Column(name = "time_limit")
+    private Integer timeLimit = 0;
 
     @Column(name = "time_spent")
     private Integer timeSpent = 0;

@@ -13,6 +13,8 @@ import com.example.demo.entity.UserStreakEntity;
 import com.example.demo.repository.UserStreakRepository;
 import com.example.demo.repository.UserVocabProgressRepository;
 import com.example.demo.repository.VocabularyRepository;
+import com.example.demo.entity.CollectionEntity;
+import com.example.demo.repository.CollectionRepository;
 import com.example.demo.service.UserService;
 import com.example.demo.service.CloudinaryService;
 import com.example.demo.exception.NotFoundException;
@@ -39,6 +41,7 @@ public class UserServiceImpl implements UserService {
     private final VocabularyRepository vocabularyRepository;
     private final UserVocabProgressRepository userVocabProgressRepository;
     private final CloudinaryService cloudinaryService;
+    private final CollectionRepository collectionRepository;
 
     //PasswordEncoder la bean khai bao trong SecurityConfig
     //Dung BCrypt de hash password, khong luu mat khau that vao DB
@@ -95,6 +98,12 @@ public class UserServiceImpl implements UserService {
         UserStreakEntity streak = new UserStreakEntity();
         streak.setUser(savedUser);
         userStreakRepository.save(streak);
+
+        // Tạo Collection mặc định "Từ vựng của tôi"
+        CollectionEntity defaultCollection = new CollectionEntity();
+        defaultCollection.setUser(savedUser);
+        defaultCollection.setCollectionName("Từ vựng của tôi");
+        collectionRepository.save(defaultCollection);
 
         //Dung dto de tra ve, khong tra thang entity, vi chua thong tin nhay cam (password)
         return toResponseDTO(savedUser);

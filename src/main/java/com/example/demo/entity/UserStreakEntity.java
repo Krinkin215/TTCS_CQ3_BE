@@ -5,8 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "user_streak")
@@ -34,5 +33,5 @@ public class UserStreakEntity {
     private Integer longestStreak = 0;
 
     @Column(name = "last_study")
-    private LocalDate lastStudy;
+    private LocalDateTime lastStudy;
 }

@@ -26,7 +26,7 @@ public class VocabularyEntity {
     @JoinColumn(name = "lesson_id")
     private LessonEntity lesson;
 
-    @Column(name = "word", nullable = false)
+    @Column(name = "word", nullable = false, unique = true)
     private String word;
 
     @Column(name = "word_type")
@@ -38,7 +38,8 @@ public class VocabularyEntity {
     @Column(name = "pronunciation")
     private String pronunciation;
 
-    @Column(name = "example")
+    @Lob
+    @Column(name = "example", columnDefinition = "TEXT")
     private String example;
 
     @Column(name = "audio")

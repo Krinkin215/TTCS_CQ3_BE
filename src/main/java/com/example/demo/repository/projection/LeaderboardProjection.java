@@ -12,6 +12,8 @@ public interface LeaderboardProjection {
     Long getUserId();
 
     String getUsername();
+    
+    String getFullName();
 
     String getEmail();
 

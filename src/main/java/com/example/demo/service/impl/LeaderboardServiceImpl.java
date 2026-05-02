@@ -46,6 +46,7 @@ public class LeaderboardServiceImpl implements LeaderboardService {
             UserRankDTO dto = UserRankDTO.builder()
                     .id(p.getUserId())
                     .username(p.getUsername())
+                    .fullName(p.getFullName())
                     .email(p.getEmail())
                     .avatarUrl(p.getAvatarUrl())
                     .totalScore(p.getTotalScore() != null ? p.getTotalScore().intValue() : 0)

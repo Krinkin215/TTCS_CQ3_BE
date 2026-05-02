@@ -8,8 +8,12 @@ import org.springframework.stereotype.Service;
 
 import com.example.demo.dto.request.VocabularyRequestDTO;
 import com.example.demo.dto.response.VocabularyResponseDTO;
+import com.example.demo.entity.CollectionEntity;
+import com.example.demo.entity.CollectionVocabEntity;
 import com.example.demo.entity.LessonEntity;
 import com.example.demo.entity.VocabularyEntity;
+import com.example.demo.repository.CollectionRepository;
+import com.example.demo.repository.CollectionVocabRepository;
 import com.example.demo.repository.LessonRepository;
 import com.example.demo.repository.VocabularyRepository;
 import com.example.demo.service.VocabularyService;
@@ -24,6 +28,8 @@ public class VocabularyServiceImpl implements VocabularyService {
     private final VocabularyRepository vocabularyRepository;
     private final LessonRepository lessonRepository;
     private final CloudinaryService cloudinaryService;
+    private final CollectionRepository collectionRepository;
+    private final CollectionVocabRepository collectionVocabRepository;
 
     // Build sẵn hàm trả về
     private VocabularyResponseDTO toResponseDTO(VocabularyEntity vocab) {
@@ -36,6 +42,8 @@ public class VocabularyServiceImpl implements VocabularyService {
                 .example(vocab.getExample())
                 .audio(vocab.getAudio())
                 .level(vocab.getLevel())
+                .lessonId(vocab.getLesson() != null ? vocab.getLesson().getLessonId() : null)
+                .lessonName(vocab.getLesson() != null ? vocab.getLesson().getLessonName() : null)
                 .build();
     }
 
@@ -68,6 +76,18 @@ public class VocabularyServiceImpl implements VocabularyService {
         vocab.setAudio(null);
 
         vocab = vocabularyRepository.save(vocab);
+        final VocabularyEntity savedVocab = vocab;
+
+        // Tự động thêm từ vào bộ "Từ vựng của tôi" nếu user tạo (không thuộc lesson nào)
+        if (lesson == null && savedVocab.getCreatedBy() != null) {
+            collectionRepository.findByUser_UserIdAndCollectionName(savedVocab.getCreatedBy(), "Từ vựng của tôi")
+                .ifPresent(collection -> {
+                    CollectionVocabEntity colVocab = new CollectionVocabEntity();
+                    colVocab.setCollection(collection);
+                    colVocab.setVocab(savedVocab);
+                    collectionVocabRepository.save(colVocab);
+                });
+        }
 
         return VocabularyResponseDTO.builder()
                 .vocabId(vocab.getVocabId())
@@ -177,6 +197,8 @@ public class VocabularyServiceImpl implements VocabularyService {
                         .example(entity.getExample())
                         .audio(entity.getAudio())
                         .level(entity.getLevel())
+                        .lessonId(entity.getLesson() != null ? entity.getLesson().getLessonId() : null)
+                        .lessonName(entity.getLesson() != null ? entity.getLesson().getLessonName() : null)
                         .build())
                 .collect(Collectors.toList());
     }

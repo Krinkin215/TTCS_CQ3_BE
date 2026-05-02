@@ -44,19 +44,23 @@ public class UserEntity {
     private LocalDateTime createdAt;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(name = "role", nullable = false)
     private Role role;
 
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
     private UserStreakEntity streak;
 
-    @Column(name = "avatar_url", length = 500)
+    @Column(name = "avatar", length = 500)
     private String avatarUrl;
+
+    @Column(name = "total_score")
+    private Integer totalScore = 0;
 
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
         if(this.role == null) this.role = Role.USER;
+        if(this.totalScore == null) this.totalScore = 0;
     }
 
 }

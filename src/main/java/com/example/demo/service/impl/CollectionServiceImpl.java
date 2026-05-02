@@ -22,120 +22,86 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class CollectionServiceImpl implements CollectionService {
+  
+    private final CollectionRepository collectionRepository;
+    private final CollectionVocabRepository collectionVocabRepository;
+    private final UserRepository userRepository;
+    private final VocabularyRepository vocabularyRepository;
 
-        private final CollectionRepository collectionRepository;
-        private final CollectionVocabRepository collectionVocabRepository;
-        private final UserRepository userRepository;
-        private final VocabularyRepository vocabularyRepository;
+    @Override
+    public List<CollectionResponseDTO> getUserCollections(Long userId) {
+        List<CollectionEntity> collections = collectionRepository.findByUser_UserId(userId);
+        return collections.stream()
+                .map(c -> CollectionResponseDTO.builder()
+                        .collectionId(c.getCollectionId())
+                        .collectionName(c.getCollectionName())
+                        .createdAt(c.getCreatedAt())
+                        .vocabCount(collectionVocabRepository.countByCollection(c))
+                        .build())
+                .collect(Collectors.toList());
+    }
 
-        @Override
-        public List<CollectionResponseDTO> getUserCollections(Long userId) {
-                List<CollectionEntity> collections = collectionRepository.findByUser_UserId(userId);
-                return collections.stream()
-                                .map(c -> CollectionResponseDTO.builder()
-                                                .collectionId(c.getCollectionId())
-                                                .collectionName(c.getCollectionName())
-                                                .createdAt(c.getCreatedAt())
-                                                .vocabCount(collectionVocabRepository.countByCollection(c))
-                                                .build())
-                                .collect(Collectors.toList());
+    @Override
+    public CollectionResponseDTO createCollection(Long userId, String collectionName) {
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        CollectionEntity collection = CollectionEntity.builder()
+                .user(user)
+                .collectionName(collectionName)
+                .build();
+        collection = collectionRepository.save(collection);
+        return CollectionResponseDTO.builder()
+                .collectionId(collection.getCollectionId())
+                .collectionName(collection.getCollectionName())
+                .createdAt(collection.getCreatedAt())
+                .vocabCount(0)
+                .build();
+    }
+
+    @Override
+    public void deleteCollection(Long userId, Long collectionId) {
+        CollectionEntity collection = collectionRepository.findByCollectionIdAndUser_UserId(collectionId, userId)
+                .orElseThrow(() -> new RuntimeException("Collection not found or access denied"));
+        if ("Từ vựng của tôi".equals(collection.getCollectionName())) {
+            throw new RuntimeException("Không thể xóa bộ từ vựng mặc định này");
         }
+        collectionRepository.delete(collection);
+    }
 
-        @Override
-        public CollectionResponseDTO createCollection(Long userId, String collectionName) {
-                UserEntity user = userRepository.findById(userId)
-                                .orElseThrow(() -> new RuntimeException("User not found"));
-                CollectionEntity collection = CollectionEntity.builder()
-                                .user(user)
-                                .collectionName(collectionName)
-                                .build();
-                CollectionEntity saved = collectionRepository.save(collection);
-                return CollectionResponseDTO.builder()
-                                .collectionId(saved.getCollectionId())
-                                .collectionName(saved.getCollectionName())
-                                .createdAt(saved.getCreatedAt())
-                                .vocabCount(0)
-                                .build();
+    @Override
+    public void addVocabToCollection(Long userId, Long collectionId, Long vocabId) {
+        CollectionEntity collection = collectionRepository.findByCollectionIdAndUser_UserId(collectionId, userId)
+                .orElseThrow(() -> new RuntimeException("Collection not found or access denied"));
+        VocabularyEntity vocab = vocabularyRepository.findById(vocabId)
+                .orElseThrow(() -> new RuntimeException("Vocabulary not found"));
+        if (collectionVocabRepository.existsByCollection_CollectionIdAndVocab_VocabId(collectionId, vocabId)) {
+            return; // already exists, skip
         }
+        CollectionVocabEntity cv = CollectionVocabEntity.builder()
+                .collection(collection)
+                .vocab(vocab)
+                .build();
+        collectionVocabRepository.save(cv);
+    }
 
-        @Override
-        public void addVocabToCollection(Long userId, Long collectionId, Long vocabId) {
-                CollectionEntity collection = collectionRepository
-                                .findByCollectionIdAndUser_UserId(collectionId, userId)
-                                .orElseThrow(() -> new RuntimeException("Collection not found or access denied"));
-                // Kiểm tra vocab đã có trong collection chưa
-                boolean exists = collectionVocabRepository
-                                .existsByCollection_CollectionIdAndVocab_VocabId(collectionId, vocabId);
-                if (exists) {
-                        throw new RuntimeException("Vocab already in collection");
-                }
-                VocabularyEntity vocab = vocabularyRepository.findById(vocabId)
-                                .orElseThrow(() -> new RuntimeException("Vocab not found"));
-                CollectionVocabEntity entry = CollectionVocabEntity.builder()
-                                .collection(collection)
-                                .vocab(vocab)
-                                .build();
-                collectionVocabRepository.save(entry);
-        }
+    @Override
+    public List<CollectionVocabResponse> getVocabsInCollection(Long userId, Long collectionId) {
+        CollectionEntity collection = collectionRepository.findByCollectionIdAndUser_UserId(collectionId, userId)
+                .orElseThrow(() -> new RuntimeException("Collection not found or access denied"));
 
-        @Override
-        public void deleteCollection(Long userId, Long collectionId) {
-                CollectionEntity collection = collectionRepository
-                                .findByCollectionIdAndUser_UserId(collectionId, userId)
-                                .orElseThrow(() -> new RuntimeException("Collection not found or access denied"));
-                collectionRepository.delete(collection);
-        }
+        List<CollectionVocabEntity> list =
+                collectionVocabRepository.findByCollection(collection);
 
-        @Override
-        public List<CollectionVocabResponse> getVocabsInCollection(Long userId, Long collectionId) {
-
-                CollectionEntity collection = collectionRepository.findById(collectionId)
-                                .orElseThrow(() -> new RuntimeException("Collection not found"));
-
-                List<CollectionVocabEntity> list = collectionVocabRepository.findByCollection(collection);
-
-                return list.stream()
-                                .map(cv -> {
-                                        VocabularyEntity v = cv.getVocab();
-
-                                        return CollectionVocabResponse.builder()
-                                                        .vocabId(v.getVocabId())
-                                                        .word(v.getWord())
-                                                        .meaning(v.getMeaning())
-                                                        .pronunciation(v.getPronunciation())
-                                                        .build();
-                                })
-                                .collect(Collectors.toList());
-        }
-
-        @Override
-        public CollectionResponseDTO updateCollectionName(Long userId, Long collectionId, String newName) {
-                CollectionEntity collection = collectionRepository
-                                .findByCollectionIdAndUser_UserId(collectionId, userId)
-                                .orElseThrow(() -> new RuntimeException("Không tìm thấy Collection"));
-
-                collection.setCollectionName(newName);
-                CollectionEntity updated = collectionRepository.save(collection);
-
-                return CollectionResponseDTO.builder()
-                                .collectionId(updated.getCollectionId())
-                                .collectionName(updated.getCollectionName())
-                                .createdAt(updated.getCreatedAt())
-                                .vocabCount(collectionVocabRepository.countByCollection(updated))
-                                .build();
-        }
-
-        @Override
-        public void removeVocabFromCollection(Long userId, Long collectionId, Long vocabId) {
-
-                CollectionEntity collection = collectionRepository
-                                .findByCollectionIdAndUser_UserId(collectionId, userId)
-                                .orElseThrow(() -> new RuntimeException("Không tìm thấy Collection"));
-
-                CollectionVocabEntity entry = collectionVocabRepository
-                                .findByCollection_CollectionIdAndVocab_VocabId(collectionId, vocabId)
-                                .orElseThrow(() -> new RuntimeException("Vocab không có trong collection"));
-
-                collectionVocabRepository.delete(entry);
-        }
+        return list.stream()
+            .map(cv -> {
+                VocabularyEntity v = cv.getVocab();
+                return CollectionVocabResponse.builder()
+                        .vocabId(v.getVocabId())
+                        .word(v.getWord())
+                        .meaning(v.getMeaning())
+                        .pronunciation(v.getPronunciation())
+                        .build();
+            })
+            .collect(Collectors.toList());
+    }
 }

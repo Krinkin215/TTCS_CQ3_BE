@@ -22,7 +22,7 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class CollectionServiceImpl implements CollectionService {
-
+  
     private final CollectionRepository collectionRepository;
     private final CollectionVocabRepository collectionVocabRepository;
     private final UserRepository userRepository;

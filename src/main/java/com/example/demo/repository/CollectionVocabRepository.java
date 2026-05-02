@@ -4,6 +4,7 @@ import com.example.demo.entity.CollectionEntity;
 import com.example.demo.entity.CollectionVocabEntity;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -21,14 +22,16 @@ public interface CollectionVocabRepository extends JpaRepository<CollectionVocab
     boolean existsByCollection_CollectionIdAndVocab_VocabId(Long collectionId, Long vocabId);
 
     @Query("""
-    SELECT CASE WHEN COUNT(cv) > 0 THEN true ELSE false END
-    FROM CollectionVocabEntity cv
-    WHERE cv.collection.collectionId = :collectionId
-    AND LOWER(cv.vocab.word) = LOWER(:word)
-    """)
+            SELECT CASE WHEN COUNT(cv) > 0 THEN true ELSE false END
+            FROM CollectionVocabEntity cv
+            WHERE cv.collection.collectionId = :collectionId
+            AND LOWER(cv.vocab.word) = LOWER(:word)
+            """)
     boolean existsByCollectionIdAndWordIgnoreCase(@Param("collectionId") Long collectionId,
-                                                @Param("word") String word);
+            @Param("word") String word);
 
     void deleteByVocab_Lesson_Topic_TopicId(Long topicId);
+
+    Optional<CollectionEntity> findByCollection_CollectionIdAndVocab_VocabId(Long collectionId, long vocabId);
 
 }

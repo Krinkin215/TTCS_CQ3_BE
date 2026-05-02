@@ -121,7 +121,7 @@ public class CollectionServiceImpl implements CollectionService {
                                 .collectionId(updated.getCollectionId())
                                 .collectionName(updated.getCollectionName())
                                 .createdAt(updated.getCreatedAt())
-                                .vocabCount(CollectionVocabEntity.countByCollection(updated))
+                                .vocabCount(collectionVocabRepository.countByCollection(updated))
                                 .build();
         }
 

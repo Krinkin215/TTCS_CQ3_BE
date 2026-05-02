@@ -104,4 +104,30 @@ public class CollectionServiceImpl implements CollectionService {
             })
             .collect(Collectors.toList());
     }
+
+    @Override
+    public CollectionResponseDTO updateCollectionName(Long userId, Long collectionId, String newName) {
+        CollectionEntity collection = collectionRepository.findByCollectionIdAndUser_UserId(collectionId, userId)
+                .orElseThrow(() -> new RuntimeException("Collection not found or access denied"));
+        if ("Từ vựng của tôi".equals(collection.getCollectionName())) {
+            throw new RuntimeException("Không thể đổi tên bộ từ vựng mặc định này");
+        }
+        collection.setCollectionName(newName);
+        collection = collectionRepository.save(collection);
+        return CollectionResponseDTO.builder()
+                .collectionId(collection.getCollectionId())
+                .collectionName(collection.getCollectionName())
+                .createdAt(collection.getCreatedAt())
+                .vocabCount(collectionVocabRepository.countByCollection(collection))
+                .build();
+    }
+
+    @Override
+    public void removeVocabFromCollection(Long userId, Long collectionId, Long vocabId) {
+        CollectionEntity collection = collectionRepository.findByCollectionIdAndUser_UserId(collectionId, userId)
+                .orElseThrow(() -> new RuntimeException("Collection not found or access denied"));
+        CollectionVocabEntity cv = collectionVocabRepository.findByCollection_CollectionIdAndVocab_VocabId(collectionId, vocabId)
+                .orElseThrow(() -> new RuntimeException("Vocabulary not found in this collection"));
+        collectionVocabRepository.delete(cv);
+    }
 }

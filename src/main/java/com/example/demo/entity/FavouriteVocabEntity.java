@@ -16,7 +16,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 
-public class FavoriteVocabEntity {
+public class FavouriteVocabEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

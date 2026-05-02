@@ -1,6 +1,7 @@
 package com.example.demo.controller;
 
 import com.example.demo.dto.request.CreateCollectionRequest;
+import com.example.demo.dto.request.UpdateCollectionRequest;
 import com.example.demo.dto.response.CollectionResponseDTO;
 import com.example.demo.dto.response.CollectionVocabResponse;
 import com.example.demo.security.CustomUserDetails;
@@ -39,8 +40,7 @@ public class CollectionController {
             @Valid @RequestBody CreateCollectionRequest request) {
 
         Long userId = userDetails.getUser().getUserId();
-        CollectionResponseDTO collection =
-                collectionService.createCollection(userId, request.getName());
+        CollectionResponseDTO collection = collectionService.createCollection(userId, request.getName());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(collection);
     }
@@ -63,8 +63,7 @@ public class CollectionController {
             @PathVariable Long id) {
 
         Long userId = userDetails.getUser().getUserId();
-        List<CollectionVocabResponse> vocabs =
-                collectionService.getVocabsInCollection(userId, id);
+        List<CollectionVocabResponse> vocabs = collectionService.getVocabsInCollection(userId, id);
 
         return ResponseEntity.ok(vocabs);
     }
@@ -80,4 +79,29 @@ public class CollectionController {
         collectionService.addVocabToCollection(userId, id, vocabId);
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
+
+    // 🔹 6. Đổi tên collection
+    @PutMapping("/{id}")
+    public ResponseEntity<CollectionResponseDTO> updateCollection(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateCollectionRequest request) {
+
+        Long userId = userDetails.getUser().getUserId();
+        CollectionResponseDTO updatedCollection = collectionService.updateCollectionName(userId, id, request.getName());
+        return ResponseEntity.ok(updatedCollection);
+    }
+
+    // 🔹 7. Xóa vocab khỏi collection
+    @DeleteMapping("/{id}/vocabs/{vocabId}")
+    public ResponseEntity<Void> removeVocab(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long id,
+            @PathVariable Long vocabId) {
+
+        Long userId = userDetails.getUser().getUserId();
+        collectionService.removeVocabFromCollection(userId, id, vocabId);
+        return ResponseEntity.noContent().build();
+    }
+
 }

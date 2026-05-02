@@ -107,4 +107,35 @@ public class CollectionServiceImpl implements CollectionService {
                                 })
                                 .collect(Collectors.toList());
         }
+
+        @Override
+        public CollectionResponseDTO updateCollectionName(Long userId, Long collectionId, String newName) {
+                CollectionEntity collection = collectionRepository
+                                .findByCollectionIdAndUser_UserId(collectionId, userId)
+                                .orElseThrow(() -> new RuntimeException("Không tìm thấy Collection"));
+
+                collection.setCollectionName(newName);
+                CollectionEntity updated = collectionRepository.save(collection);
+
+                return CollectionResponseDTO.builder()
+                                .collectionId(updated.getCollectionId())
+                                .collectionName(updated.getCollectionName())
+                                .createdAt(updated.getCreatedAt())
+                                .vocabCount(CollectionVocabEntity.countByCollection(updated))
+                                .build();
+        }
+
+        @Override
+        public void removeVocabFromCollection(Long userId, Long collectionId, Long vocabId) {
+
+                CollectionEntity collection = collectionRepository
+                                .findByCollectionIdAndUser_UserId(collectionId, userId)
+                                .orElseThrow(() -> new RuntimeException("Không tìm thấy Collection"));
+
+                CollectionVocabEntity entry = collectionVocabRepository
+                                .findByCollection_CollectionIdAndVocab_VocabId(collectionId, vocabId)
+                                .orElseThrow(() -> new RuntimeException("Vocab không có trong collection"));
+
+                collectionVocabRepository.delete(entry);
+        }
 }

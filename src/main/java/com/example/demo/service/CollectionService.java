@@ -16,4 +16,8 @@ public interface CollectionService {
     void addVocabToCollection(Long userId, Long collectionId, Long vocabId);
 
     List<CollectionVocabResponse> getVocabsInCollection(Long userId, Long collectionId);
+
+    CollectionResponseDTO updateCollectionName(Long userId, Long collectionId, String newName);
+
+    void removeVocabFromCollection(Long userId, Long collectionId, Long vocabId);
 }

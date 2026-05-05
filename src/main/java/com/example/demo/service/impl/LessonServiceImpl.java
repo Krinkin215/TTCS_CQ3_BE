@@ -27,9 +27,9 @@ public class LessonServiceImpl implements LessonService {
     private final VocabularyRepository vocabularyRepository;
 
     @Override
-    public LessonResponseDTO createLesson(LessonRequestDTO request){
+    public LessonResponseDTO createLesson(LessonRequestDTO request) {
         TopicEntity topic = topicRepository.findById(request.getTopicId())
-            .orElseThrow(() -> new NotFoundException("Không tìm thấy topic"));
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy topic"));
 
         LessonEntity lesson = new LessonEntity();
         lesson.setLessonName(request.getLessonName());
@@ -49,24 +49,24 @@ public class LessonServiceImpl implements LessonService {
     }
 
     @Override
-    public List<LessonResponseDTO> getAllLessons(){
+    public List<LessonResponseDTO> getAllLessons() {
         List<LessonEntity> lessons = lessonRepository.findAll();
         return lessons.stream()
                 .map(lesson -> LessonResponseDTO.builder()
-                    .lessonId(lesson.getLessonId())
-                    .lessonName(lesson.getLessonName())
-                    .difficulty(lesson.getDifficulty())
-                    .topicId(lesson.getTopic().getTopicId())
-                    .topicName(lesson.getTopic().getTopicName())
-                    .topicImage(lesson.getTopic().getImage())
-                    .build())
+                        .lessonId(lesson.getLessonId())
+                        .lessonName(lesson.getLessonName())
+                        .difficulty(lesson.getDifficulty())
+                        .topicId(lesson.getTopic().getTopicId())
+                        .topicName(lesson.getTopic().getTopicName())
+                        .topicImage(lesson.getTopic().getImage())
+                        .build())
                 .collect(Collectors.toList());
     }
 
-    @Override 
-    public LessonResponseDTO getLessonById(Long id){
+    @Override
+    public LessonResponseDTO getLessonById(Long id) {
         LessonEntity lesson = lessonRepository.findById(id)
-            .orElseThrow(() -> new NotFoundException("Không tìm thấy lesson"));
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy lesson"));
         return LessonResponseDTO.builder()
                 .lessonId(lesson.getLessonId())
                 .lessonName(lesson.getLessonName())
@@ -78,11 +78,11 @@ public class LessonServiceImpl implements LessonService {
     }
 
     @Override
-    public LessonResponseDTO updateLesson(Long id, LessonRequestDTO request){
+    public LessonResponseDTO updateLesson(Long id, LessonRequestDTO request) {
         LessonEntity lesson = lessonRepository.findById(id)
-            .orElseThrow(() -> new NotFoundException("Không tìm thấy lesson"));
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy lesson"));
         TopicEntity topic = topicRepository.findById(request.getTopicId())
-            .orElseThrow(() -> new NotFoundException("Không tìm thấy topic"));
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy topic"));
 
         lesson.setLessonName(request.getLessonName());
         lesson.setDifficulty(request.getDifficulty());
@@ -101,15 +101,30 @@ public class LessonServiceImpl implements LessonService {
     }
 
     @Override
-    public void deleteLesson(Long id){
+    public void deleteLesson(Long id) {
         // Kiểm tra Lesson có tồn tại không
         LessonEntity lesson = lessonRepository.findById(id)
-            .orElseThrow(() -> new NotFoundException("Không tìm thấy lesson"));
-        
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy lesson"));
+
         // Xóa tất cả Vocabularies của Lesson trước
         vocabularyRepository.deleteByLesson(lesson);
-        
+
         // Sau đó xóa Lesson
         lessonRepository.deleteById(id);
+    }
+
+    @Override
+    public List<LessonResponseDTO> getLessonsByTopicId(Long topicId) {
+        List<LessonEntity> lessons = lessonRepository.findByTopic_TopicId(topicId);
+        return lessons.stream()
+                .map(lesson -> LessonResponseDTO.builder()
+                        .lessonId(lesson.getLessonId())
+                        .lessonName(lesson.getLessonName())
+                        .difficulty(lesson.getDifficulty())
+                        .topicId(lesson.getTopic().getTopicId())
+                        .topicName(lesson.getTopic().getTopicName())
+                        .topicImage(lesson.getTopic().getImage())
+                        .build())
+                .collect(Collectors.toList());
     }
 }

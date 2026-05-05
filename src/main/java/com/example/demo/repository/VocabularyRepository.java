@@ -24,4 +24,6 @@ public interface VocabularyRepository extends JpaRepository<VocabularyEntity, Lo
     void deleteByLesson(LessonEntity lesson);
 
     void deleteByLesson_Topic_TopicId(Long topicId);
+
+    Optional<VocabularyEntity> findByWord(String word); // Kiem tra tu trung lap khi them bang csv
 }

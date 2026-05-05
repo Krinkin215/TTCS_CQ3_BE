@@ -46,7 +46,8 @@ public class CsvImportService {
         CollectionEntity collection = collectionRepository.findById(collectionId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy bộ sưu tập"));
 
-        BufferedReader reader = new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8));
+        BufferedReader reader = new BufferedReader(
+                new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8));
         CSVReader csvReader = new CSVReaderBuilder(reader).withSkipLines(1).build();
 
         List<VocabularyEntity> vocabList = new ArrayList<>();
@@ -94,18 +95,22 @@ public class CsvImportService {
                     continue;
                 }
 
-                VocabularyEntity vocab = VocabularyEntity.builder()
-                        .word(word)
-                        .pronunciation(pronunciation)
-                        .wordType(wordType)
-                        .meaning(meaning)
-                        .level(level)
-                        .example(example)
-                        .createdBy(userId)
-                        .lesson(null) // User created vocab does not belong to a specific lesson by default
-                        .build();
+                VocabularyEntity vocab = vocabularyRepository.findByWord(word).orElse(null);
+                if (vocab == null) {
+                    vocab = VocabularyEntity.builder()
+                            .word(word)
+                            .pronunciation(pronunciation)
+                            .wordType(wordType)
+                            .meaning(meaning)
+                            .level(level)
+                            .example(example)
+                            .createdBy(userId)
+                            .lesson(null) // User created vocab does not belong to a specific lesson by default
+                            .build();
 
-                vocabList.add(vocab);
+                    vocabList.add(vocab);
+                }
+
                 CollectionVocabEntity cv = CollectionVocabEntity.builder()
                         .collection(collection)
                         .vocab(vocab)
@@ -130,12 +135,16 @@ public class CsvImportService {
     }
 
     @Transactional
-    public Map<String, Object> importForAdmin(MultipartFile file, Long defaultTopicId, Long defaultLessonId, Long adminId) throws Exception {
-        
-        TopicEntity defaultTopic = defaultTopicId != null ? topicRepository.findById(defaultTopicId).orElse(null) : null;
-        LessonEntity defaultLesson = defaultLessonId != null ? lessonRepository.findById(defaultLessonId).orElse(null) : null;
+    public Map<String, Object> importForAdmin(MultipartFile file, Long defaultTopicId, Long defaultLessonId,
+            Long adminId) throws Exception {
 
-        BufferedReader reader = new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8));
+        TopicEntity defaultTopic = defaultTopicId != null ? topicRepository.findById(defaultTopicId).orElse(null)
+                : null;
+        LessonEntity defaultLesson = defaultLessonId != null ? lessonRepository.findById(defaultLessonId).orElse(null)
+                : null;
+
+        BufferedReader reader = new BufferedReader(
+                new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8));
         CSVReader csvReader = new CSVReaderBuilder(reader).withSkipLines(1).build();
 
         List<VocabularyEntity> vocabList = new ArrayList<>();
@@ -199,8 +208,29 @@ public class CsvImportService {
                 }
 
                 // Cập nhật từ hoặc tạo mới
-                VocabularyEntity vocab = vocabularyRepository.findByWordAndLesson(word, targetLesson)
-                        .orElse(new VocabularyEntity());
+                // VocabularyEntity vocab = vocabularyRepository.findByWordAndLesson(word,
+                // targetLesson)
+                // .orElse(new VocabularyEntity());
+
+                VocabularyEntity vocab = vocabularyRepository.findByWord(word).orElse(null);
+
+                if (vocab != null) {
+                    // Neu tu da xuat hien trong he thong, kiem tra xem thuoc bai hoc nao
+                    boolean isSameLesson = vocab.getLesson() != null && targetLesson != null
+                            && vocab.getLesson().getLessonId().equals(targetLesson.getLessonId());
+
+                    if (isSameLesson) {
+                        // Tu da xuat hien trong bai hoc nay -> Cap nhat thong tin luon
+                    } else {
+                        // Tu co o bai hoc khac -> Bao loi trung lap va bo qua tu nay
+                        errors.add("Dòng " + lineNum + ": từ '" + word + "' đã tồn tại trong bài học khác");
+                        continue;
+                    }
+
+                } else {
+                    // Neu chua tung co trong he thong -> Them moi
+                    vocab = new VocabularyEntity();
+                }
 
                 vocab.setLesson(targetLesson);
                 vocab.setWord(word);

@@ -10,4 +10,6 @@ public class TopicResponseDTO {
     private Long topicId;
     private String topicName;
     private String image;
+
+    private Integer totalVocabulary;
 }

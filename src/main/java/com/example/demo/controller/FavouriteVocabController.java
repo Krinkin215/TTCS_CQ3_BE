@@ -26,7 +26,7 @@ public class FavouriteVocabController {
 
     @GetMapping
     public ResponseEntity<List<FavouriteVocabResponse>> getFavourites(
-            @AuthenticationPrincipal CustomUserDetails userDetails, @PathVariable Long vocabId) {
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
 
         Long userId = userDetails.getUser().getUserId();
         return ResponseEntity.ok(favouriteVocabService.getFavourites(userId));
@@ -42,7 +42,7 @@ public class FavouriteVocabController {
         return ResponseEntity.status(HttpStatus.CREATED).body("Đã thêm vào danh sách yêu thích");
     }
 
-    @DeleteMapping("{vocabId}")
+    @DeleteMapping("/{vocabId}")
     public ResponseEntity<String> removeFavourite(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable Long vocabId) {

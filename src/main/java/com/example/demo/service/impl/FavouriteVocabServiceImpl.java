@@ -2,6 +2,7 @@ package com.example.demo.service.impl;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.time.LocalDateTime;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +44,7 @@ public class FavouriteVocabServiceImpl implements FavouriteVocabService {
         FavouriteVocabEntity favourite = FavouriteVocabEntity.builder()
                 .user(user)
                 .vocab(vocab)
+                .addedAt(LocalDateTime.now())
                 .build();
         favouriteVocabRepository.save(favourite);
     }

@@ -1,10 +1,8 @@
 package com.example.demo.controller;
 
 import java.util.List;
-import java.util.Map;
 
 import com.example.demo.dto.response.VocabularyResponseDTO;
-import com.example.demo.service.CsvImportService;
 import com.example.demo.service.VocabularyService;
 
 import jakarta.validation.Valid;
@@ -20,7 +18,6 @@ import com.example.demo.service.LessonService;
 import com.example.demo.dto.response.LessonResponseDTO;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/topics")
@@ -28,7 +25,6 @@ import org.springframework.web.multipart.MultipartFile;
 public class TopicController {
 
     private final TopicService topicService;
-    private final CsvImportService csvImportService;
     private final VocabularyService vocabularyService;
     private final LessonService lessonService;
 
@@ -60,24 +56,6 @@ public class TopicController {
 
         topicService.deleteTopic(id);
         return ResponseEntity.noContent().build();
-    }
-
-    @PostMapping("/{topicId}/vocabularies/import")
-    public ResponseEntity<?> importCSV(@PathVariable String topicId, @RequestParam("file") MultipartFile file) {
-        Long parsedTopicId = parseTopicId(topicId);
-
-        if (file.isEmpty() || !file.getOriginalFilename().endsWith(".csv")) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Không đúng định dạng file csv"));
-        }
-        try {
-            // Tạm thời hardcode adminId = 1L giống AdminVocabularyController
-            Long adminId = 1L;
-            Map<String, Object> result = csvImportService.importForAdmin(file, parsedTopicId, null, adminId);
-            return ResponseEntity.ok(result);
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError()
-                    .body(Map.of("error", e.getMessage()));
-        }
     }
 
     @GetMapping("/{id}/vocabularies")

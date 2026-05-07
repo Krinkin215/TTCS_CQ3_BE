@@ -15,23 +15,24 @@ import org.springframework.data.repository.query.Param;
 @Repository
 public interface CollectionVocabRepository extends JpaRepository<CollectionVocabEntity, Long> {
 
-    List<CollectionVocabEntity> findByCollection(CollectionEntity collection);
+        List<CollectionVocabEntity> findByCollection(CollectionEntity collection);
 
-    int countByCollection(CollectionEntity collection);
+        int countByCollection(CollectionEntity collection);
 
-    boolean existsByCollection_CollectionIdAndVocab_VocabId(Long collectionId, Long vocabId);
+        boolean existsByCollection_CollectionIdAndVocab_VocabId(Long collectionId, Long vocabId);
 
-    @Query("""
-            SELECT CASE WHEN COUNT(cv) > 0 THEN true ELSE false END
-            FROM CollectionVocabEntity cv
-            WHERE cv.collection.collectionId = :collectionId
-            AND LOWER(cv.vocab.word) = LOWER(:word)
-            """)
-    boolean existsByCollectionIdAndWordIgnoreCase(@Param("collectionId") Long collectionId,
-            @Param("word") String word);
+        @Query("""
+                        SELECT CASE WHEN COUNT(cv) > 0 THEN true ELSE false END
+                        FROM CollectionVocabEntity cv
+                        WHERE cv.collection.collectionId = :collectionId
+                        AND LOWER(cv.vocab.word) = LOWER(:word)
+                        """)
+        boolean existsByCollectionIdAndWordIgnoreCase(@Param("collectionId") Long collectionId,
+                        @Param("word") String word);
 
-    void deleteByVocab_Lesson_Topic_TopicId(Long topicId);
+        void deleteByVocab_Lesson_Topic_TopicId(Long topicId);
 
-    Optional<CollectionVocabEntity> findByCollection_CollectionIdAndVocab_VocabId(Long collectionId, long vocabId);
+        Optional<CollectionVocabEntity> findByCollection_CollectionIdAndVocab_VocabId(Long collectionId, long vocabId);
 
+        void deleteByVocab_Lesson_LessonId(Long lessonId);
 }

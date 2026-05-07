@@ -43,6 +43,7 @@ public class TopicServiceImpl implements TopicService {
                                 .topicId(topic.getTopicId())
                                 .topicName(topic.getTopicName())
                                 .image(topic.getImage())
+                                .totalVocabulary(0) // Khi tao topic thi totalVocabulary = 0
                                 .build();
         }
 
@@ -54,6 +55,10 @@ public class TopicServiceImpl implements TopicService {
                                                 .topicId(topic.getTopicId())
                                                 .topicName(topic.getTopicName())
                                                 .image(topic.getImage())
+
+                                                .totalVocabulary(vocabularyRepository
+                                                                .countByLesson_Topic_TopicId(topic.getTopicId()))
+                                                // Bo sung tinh tong so tu vung trong moi topic
                                                 .build())
                                 .collect(Collectors.toList()); // biến stream thành List<TopicResponseDTO>
         }
@@ -66,6 +71,9 @@ public class TopicServiceImpl implements TopicService {
                                 .topicId(topic.getTopicId())
                                 .topicName(topic.getTopicName())
                                 .image(topic.getImage())
+
+                                .totalVocabulary(vocabularyRepository.countByLesson_Topic_TopicId(topic.getTopicId()))
+                                // Bo sung tinh tong so tu vung trong moi topic
                                 .build();
         }
 
@@ -80,6 +88,9 @@ public class TopicServiceImpl implements TopicService {
                                 .topicName(topic.getTopicName())
                                 .topicId(topic.getTopicId())
                                 .image((topic.getImage()))
+
+                                .totalVocabulary(vocabularyRepository.countByLesson_Topic_TopicId(topic.getTopicId()))
+                                // Bo sung tinh tong so tu vung trong moi topic
                                 .build();
         }
 

@@ -11,11 +11,14 @@ import com.example.demo.dto.response.VocabularyResponseDTO;
 import com.example.demo.entity.CollectionEntity;
 import com.example.demo.entity.CollectionVocabEntity;
 import com.example.demo.entity.LessonEntity;
+import com.example.demo.entity.UserVocabProgressEntity;
 import com.example.demo.entity.VocabularyEntity;
 import com.example.demo.repository.CollectionRepository;
 import com.example.demo.repository.CollectionVocabRepository;
 import com.example.demo.repository.LessonRepository;
+import com.example.demo.repository.UserVocabProgressRepository;
 import com.example.demo.repository.VocabularyRepository;
+import com.example.demo.security.CustomUserDetails;
 import com.example.demo.service.VocabularyService;
 import com.example.demo.exception.NotFoundException;
 
@@ -30,9 +33,11 @@ public class VocabularyServiceImpl implements VocabularyService {
     private final CloudinaryService cloudinaryService;
     private final CollectionRepository collectionRepository;
     private final CollectionVocabRepository collectionVocabRepository;
+    private final UserVocabProgressRepository userVocabProgressRepository;
 
     // Build sẵn hàm trả về
     private VocabularyResponseDTO toResponseDTO(VocabularyEntity vocab) {
+        UserVocabProgressEntity progress = getCurrentUserProgress(vocab.getVocabId());
         return VocabularyResponseDTO.builder()
                 .vocabId(vocab.getVocabId())
                 .word(vocab.getWord())
@@ -44,7 +49,21 @@ public class VocabularyServiceImpl implements VocabularyService {
                 .level(vocab.getLevel())
                 .lessonId(vocab.getLesson() != null ? vocab.getLesson().getLessonId() : null)
                 .lessonName(vocab.getLesson() != null ? vocab.getLesson().getLessonName() : null)
+                .status(VocabStatusResolver.resolve(progress))
+                .pForget(progress != null ? progress.getPForget() : null)
                 .build();
+    }
+
+    private UserVocabProgressEntity getCurrentUserProgress(Long vocabId) {
+        org.springframework.security.core.Authentication authentication =
+                org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !(authentication.getPrincipal() instanceof CustomUserDetails userDetails)) {
+            return null;
+        }
+
+        return userVocabProgressRepository
+                .findFirstByUser_EmailAndVocab_VocabIdOrderByCreatedAtDesc(userDetails.getUsername(), vocabId)
+                .orElse(null);
     }
 
 
@@ -89,18 +108,7 @@ public class VocabularyServiceImpl implements VocabularyService {
                 });
         }
 
-        return VocabularyResponseDTO.builder()
-                .vocabId(vocab.getVocabId())
-                .audio(vocab.getAudio())
-                .example(vocab.getExample())
-                .level(vocab.getLevel())
-                .meaning(vocab.getMeaning())
-                .pronunciation(vocab.getPronunciation())
-                .lessonId(vocab.getLesson() != null ? vocab.getLesson().getLessonId() : null)
-                .lessonName(vocab.getLesson() != null ? vocab.getLesson().getLessonName() : null)
-                .word(vocab.getWord())
-                .wordType(vocab.getWordType())
-                .build();
+        return toResponseDTO(vocab);
     }
 
     @Override
@@ -129,18 +137,7 @@ public class VocabularyServiceImpl implements VocabularyService {
         VocabularyEntity vocab = vocabularyRepository.findById(id)
             .orElseThrow(() -> new NotFoundException("Không tìm thấy vocabulary"));
 
-        return VocabularyResponseDTO.builder()
-                .vocabId(vocab.getVocabId())
-                .audio(vocab.getAudio())
-                .example(vocab.getExample())
-                .level(vocab.getLevel())
-                .meaning(vocab.getMeaning())
-                .pronunciation(vocab.getPronunciation())
-                .lessonId(vocab.getLesson().getLessonId())
-                .lessonName(vocab.getLesson().getLessonName())
-                .word(vocab.getWord())
-                .wordType(vocab.getWordType())
-                .build();
+        return toResponseDTO(vocab);
     }
 
     @Override
@@ -161,18 +158,7 @@ public class VocabularyServiceImpl implements VocabularyService {
 
         vocab = vocabularyRepository.save(vocab);
 
-        return VocabularyResponseDTO.builder()
-                .vocabId(vocab.getVocabId())
-                .audio(vocab.getAudio())
-                .example(vocab.getExample())
-                .level(vocab.getLevel())
-                .meaning(vocab.getMeaning())
-                .pronunciation(vocab.getPronunciation())
-                .lessonId(vocab.getLesson().getLessonId())
-                .lessonName(vocab.getLesson().getLessonName())
-                .word(vocab.getWord())
-                .wordType(vocab.getWordType())
-                .build();
+        return toResponseDTO(vocab);
     }
 
     @Override
@@ -188,18 +174,7 @@ public class VocabularyServiceImpl implements VocabularyService {
 
         //Map Entity chặn data dư thừa trước khi gửi về DTO
         return res.stream()
-                .map(entity -> VocabularyResponseDTO.builder()
-                        .vocabId(entity.getVocabId())
-                        .word(entity.getWord())
-                        .wordType(entity.getWordType())
-                        .meaning(entity.getMeaning())
-                        .pronunciation(entity.getPronunciation())
-                        .example(entity.getExample())
-                        .audio(entity.getAudio())
-                        .level(entity.getLevel())
-                        .lessonId(entity.getLesson() != null ? entity.getLesson().getLessonId() : null)
-                        .lessonName(entity.getLesson() != null ? entity.getLesson().getLessonName() : null)
-                        .build())
+                .map(this::toResponseDTO)
                 .collect(Collectors.toList());
     }
 
@@ -211,4 +186,3 @@ public class VocabularyServiceImpl implements VocabularyService {
                 .collect(Collectors.toList());
     }
 }
-

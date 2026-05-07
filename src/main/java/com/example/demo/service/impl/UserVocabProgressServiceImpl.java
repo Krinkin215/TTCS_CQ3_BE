@@ -11,6 +11,7 @@ import com.example.demo.dto.request.PredictRequestDTO;
 import com.example.demo.dto.response.LearnedVocabItemResponseDTO;
 import com.example.demo.dto.response.LearnedVocabStatsResponseDTO;
 import com.example.demo.dto.response.PredictResponseDTO;
+import com.example.demo.dto.response.VocabStatusSummaryDTO;
 import com.example.demo.entity.UserEntity;
 import com.example.demo.entity.UserVocabProgressEntity;
 import com.example.demo.entity.VocabularyEntity;
@@ -47,7 +48,7 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
         int totalIncorrectCount = 0;
 
         for (UserVocabProgressEntity progress : progresses) {
-            VocabStatus status = progress.getStatus();
+            VocabStatus status = VocabStatusResolver.resolve(progress);
             if (status != VocabStatus.LEARNING && status != VocabStatus.MASTERED) {
                 continue;
             }
@@ -100,7 +101,7 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
 
     @Override
     @Transactional
-    public void updateProgress(Long userId, Long vocabId, boolean isCorrect){
+    public void updateProgress(Long userId, Long vocabId, boolean isCorrect) {
         UserEntity user = userRepository.findById(userId)
             .orElseThrow(() -> new RuntimeException("Không tìm thấy user"));
         VocabularyEntity vocab = vocabRepository.findById(vocabId)
@@ -112,27 +113,24 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
         int incorrectCount = 0;
         int daysSinceLastLearn = 0;
 
-
-        if (last != null){
+        if (last != null) {
             correctCount = last.getCorrectCount() != null ? last.getCorrectCount() : 0;
             incorrectCount = last.getIncorrectCount() != null ? last.getIncorrectCount() : 0;
-            daysSinceLastLearn = (int)ChronoUnit.DAYS.between(last.getCreatedAt(), LocalDateTime.now());
+            daysSinceLastLearn = (int) ChronoUnit.DAYS.between(last.getCreatedAt(), LocalDateTime.now());
         }
-        
-        //Update correctCount/incorrectCount
-        if(isCorrect) correctCount++;
+
+        if (isCorrect) correctCount++;
         else incorrectCount++;
 
-        //Update rememberRate (dùng Smoothing)
         int total = correctCount + incorrectCount;
-        float alpha = Math.max(1f, 6f - total); //alpha giảm dần khi total tăng
-        float prior = 0.45f; //prior = 0.45 (giả định ban đầu
-        float rememberRate = (correctCount + alpha * prior) / (total + alpha); //công thức dynamic smoothing
+        float alpha = Math.max(1f, 6f - total);
+        float prior = 0.45f;
+        float rememberRate = (correctCount + alpha * prior) / (total + alpha);
         if (!isCorrect) {
-            rememberRate *= 0.85f; //user đoán mò được đáp án đúng
+            rememberRate *= 0.85f;
         }
 
-        float responseTime = 1000f; // TODO: lấy từ frontend hoặc GameLog
+        float responseTime = 1000f;
 
         PredictRequestDTO request = PredictRequestDTO.builder()
             .responseTime(responseTime)
@@ -144,18 +142,8 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
 
         PredictResponseDTO response = mlService.predict(request);
         double pForget = response.getP_forget();
-        VocabStatus status;
-        if (total == 0) {
-            status = VocabStatus.NEW;
-        } else if (pForget < 0.2f && total >= 1) {
-            status = VocabStatus.MASTERED;
-        } else {
-            status = VocabStatus.LEARNING;
-        }
+        VocabStatus status = VocabStatusResolver.resolve(total, pForget);
 
-
-
-        //tạo bản ghi mới
         UserVocabProgressEntity newProgress = UserVocabProgressEntity.builder()
             .user(user)
             .vocab(vocab)
@@ -164,9 +152,75 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
             .rememberRate(rememberRate)
             .pForget(pForget)
             .status(status)
+            .lastLearn(LocalDateTime.now())
             .createdAt(LocalDateTime.now())
             .build();
 
         progressRepository.save(newProgress);
+    }
+
+    /**
+     * Đếm số từ NEW / LEARNING / MASTERED trong một collection cho user.
+     * - Lấy tổng số từ trong collection.
+     * - Lấy progress mới nhất của mỗi từ đã học.
+     * - Những từ chưa có progress → NEW.
+     * - Resolve status thực tế qua VocabStatusResolver.
+     */
+    @Override
+    public VocabStatusSummaryDTO getStatusSummaryForCollection(Long userId, Long collectionId) {
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy user"));
+
+        long totalCount = progressRepository.countVocabsInCollection(collectionId);
+        List<Object[]> rows = progressRepository.findLatestProgressInCollection(user, collectionId);
+
+        return buildSummary(totalCount, rows);
+    }
+
+    /**
+     * Đếm số từ NEW / LEARNING / MASTERED trong một lesson cho user.
+     */
+    @Override
+    public VocabStatusSummaryDTO getStatusSummaryForLesson(Long userId, Long lessonId) {
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy user"));
+
+        long totalCount = progressRepository.countVocabsInLesson(lessonId);
+        List<Object[]> rows = progressRepository.findLatestProgressInLesson(user, lessonId);
+
+        return buildSummary(totalCount, rows);
+    }
+
+    /**
+     * Xây dựng VocabStatusSummaryDTO từ danh sách progress rows.
+     * rows: [vocabId, status (VocabStatus), pForget (Double), correctCount (Integer), incorrectCount (Integer)]
+     */
+    private VocabStatusSummaryDTO buildSummary(long totalCount, List<Object[]> rows) {
+        long learningCount = 0;
+        long masteredCount = 0;
+
+        for (Object[] row : rows) {
+            Integer correctCount  = row[3] != null ? ((Number) row[3]).intValue() : 0;
+            Integer incorrectCount = row[4] != null ? ((Number) row[4]).intValue() : 0;
+            Double pForget = row[2] != null ? ((Number) row[2]).doubleValue() : null;
+            int totalAttempts = correctCount + incorrectCount;
+
+            VocabStatus resolvedStatus = VocabStatusResolver.resolve(totalAttempts, pForget);
+            if (resolvedStatus == VocabStatus.MASTERED) {
+                masteredCount++;
+            } else if (resolvedStatus == VocabStatus.LEARNING) {
+                learningCount++;
+            }
+            // totalAttempts == 0 → NEW, không cần đếm riêng
+        }
+
+        long newCount = Math.max(0, totalCount - learningCount - masteredCount);
+
+        return VocabStatusSummaryDTO.builder()
+                .totalCount(totalCount)
+                .newCount(newCount)
+                .learningCount(learningCount)
+                .masteredCount(masteredCount)
+                .build();
     }
 }

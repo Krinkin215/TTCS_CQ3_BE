@@ -17,6 +17,8 @@ public interface CollectionVocabRepository extends JpaRepository<CollectionVocab
 
     List<CollectionVocabEntity> findByCollection(CollectionEntity collection);
 
+    List<CollectionVocabEntity> findByCollection_CollectionId(Long collectionId);
+
     int countByCollection(CollectionEntity collection);
 
     boolean existsByCollection_CollectionIdAndVocab_VocabId(Long collectionId, Long vocabId);
@@ -32,6 +34,6 @@ public interface CollectionVocabRepository extends JpaRepository<CollectionVocab
 
     void deleteByVocab_Lesson_Topic_TopicId(Long topicId);
 
-    Optional<CollectionVocabEntity> findByCollection_CollectionIdAndVocab_VocabId(Long collectionId, Long vocabId);
+    Optional<CollectionVocabEntity> findByCollection_CollectionIdAndVocab_VocabId(Long collectionId, long vocabId);
 
 }

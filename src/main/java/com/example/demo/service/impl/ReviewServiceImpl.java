@@ -65,6 +65,8 @@ public class ReviewServiceImpl implements ReviewService {
                     .example(v.getExample())
                     .audio(v.getAudio())
                     .level(v.getLevel())
+                    .status(VocabStatusResolver.resolve(1, scoreObj.getScore()))
+                    .pForget(scoreObj.getScore())
                     .build();
             })
             .collect(java.util.stream.Collectors.toList());

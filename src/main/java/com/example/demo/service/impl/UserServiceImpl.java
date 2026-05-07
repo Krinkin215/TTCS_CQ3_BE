@@ -17,6 +17,7 @@ import com.example.demo.entity.CollectionEntity;
 import com.example.demo.repository.CollectionRepository;
 import com.example.demo.service.UserService;
 import com.example.demo.service.CloudinaryService;
+import com.example.demo.service.UserVocabProgressService;
 import com.example.demo.exception.NotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +43,7 @@ public class UserServiceImpl implements UserService {
     private final UserVocabProgressRepository userVocabProgressRepository;
     private final CloudinaryService cloudinaryService;
     private final CollectionRepository collectionRepository;
+    private final UserVocabProgressService userVocabProgressService;
 
     //PasswordEncoder la bean khai bao trong SecurityConfig
     //Dung BCrypt de hash password, khong luu mat khau that vao DB
@@ -229,43 +231,7 @@ public class UserServiceImpl implements UserService {
         UserEntity user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy người dùng"));
 
-        VocabularyEntity vocab = vocabularyRepository.findById(request.getVocabId())
-                .orElseThrow(() -> new NotFoundException("Không tim thấy từ vựng này"));
-
-        //Tìm xem trong quá khứ User đã từng học từ này chưa
-        UserVocabProgressEntity progress = userVocabProgressRepository
-                .findByUser_EmailAndVocab_VocabId(email, request.getVocabId())
-                .orElse(new UserVocabProgressEntity());
-
-        if(progress.getId() == null) {
-            progress.setUser(user);
-            progress.setVocab(vocab);
-            progress.setCorrectCount(0);
-            progress.setIncorrectCount(0);
-        }
-
-        //Cộng điểm khi trả lời đúng
-        if(request.getIsCorrect()) {
-            progress.setCorrectCount(progress.getCorrectCount() + 1);
-        } else {
-            progress.setIncorrectCount(progress.getIncorrectCount() + 1);
-        }
-
-        //Tính toán tỉ lệ nhớ từ vựng
-        int totalAttempts = progress.getCorrectCount() + progress.getIncorrectCount();
-        float rememberRate = (float) progress.getCorrectCount() / totalAttempts;
-        progress.setRememberRate(rememberRate);
-
-        // Tự động phân cấp độ Level từ vựng
-        if(rememberRate >= 0.8f && totalAttempts >= 5) {
-            progress.setStatus(VocabStatus.MASTERED);
-        } else if(totalAttempts >= 1){
-            progress.setStatus(VocabStatus.LEARNING);
-        } // Trạng thái NEW sẽ có sẵn khi bắt đầu vào học
-
-        //Lưu lại thời gian học cuối
-        progress.setLastLearn(LocalDateTime.now());
-        userVocabProgressRepository.save(progress);
+        userVocabProgressService.updateProgress(user.getUserId(), request.getVocabId(), request.getIsCorrect());
     }
 
     @Override
@@ -276,9 +242,27 @@ public class UserServiceImpl implements UserService {
                 VocabStatus.LEARNING // Từ đang học dở hoặc cần ôn tập
         ); // Trạng thái NEW sẽ được lấy từ API "Học bài mới" (theo Lesson/Topic)
 
-        //Lấy danh sách từ cần ôn luyện
-        List<UserVocabProgressEntity> review = userVocabProgressRepository
-                .findByUser_EmailAndStatusInOrderByLastLearnAsc(email, statuses);
+        UserEntity user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy người dùng"));
+
+        List<UserVocabProgressEntity> review = userVocabProgressRepository.findLatestByUser(user)
+                .stream()
+                .filter(progress -> statuses.contains(VocabStatusResolver.resolve(progress)))
+                .sorted((a, b) -> {
+                    LocalDateTime left = a.getLastLearn() != null ? a.getLastLearn() : a.getCreatedAt();
+                    LocalDateTime right = b.getLastLearn() != null ? b.getLastLearn() : b.getCreatedAt();
+                    if (left == null && right == null) {
+                        return 0;
+                    }
+                    if (left == null) {
+                        return -1;
+                    }
+                    if (right == null) {
+                        return 1;
+                    }
+                    return left.compareTo(right);
+                })
+                .collect(Collectors.toList());
 
         return review.stream()
                 .map(progress -> {
@@ -292,6 +276,8 @@ public class UserServiceImpl implements UserService {
                                 .example(entity.getExample())
                                 .audio(entity.getAudio())
                                 .level(entity.getLevel())
+                                .status(VocabStatusResolver.resolve(progress))
+                                .pForget(progress.getPForget())
                                 .build();
                 })
                 .collect(Collectors.toList());

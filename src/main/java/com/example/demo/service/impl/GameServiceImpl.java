@@ -4,19 +4,19 @@ import com.example.demo.dto.request.GameFinishRequestDTO;
 import com.example.demo.dto.request.GameInitRequestDTO;
 import com.example.demo.dto.response.QuestionResponseDTO;
 import com.example.demo.entity.*;
-import com.example.demo.enums.SourceType;
 import com.example.demo.enums.VocabStatus;
 import com.example.demo.exception.NotFoundException;
 import com.example.demo.repository.*;
 import com.example.demo.service.GameService;
+import com.example.demo.service.UserVocabProgressService;
 import jakarta.transaction.Transactional;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 @Service
@@ -28,33 +28,42 @@ public class GameServiceImpl implements GameService{
     private final GameSessionRepository gameSessionRepository;
     private final UserVocabProgressRepository userVocabProgressRepository;
     private final GameLogRepository gameLogRepository;
+    private final CollectionVocabRepository collectionVocabRepository;
+    private final UserVocabProgressService userVocabProgressService;
 
     // Tao constructor
-    public GameServiceImpl(VocabularyRepository vocabularyRepository, UserRepository userRepository, GameSessionRepository gameSessionRepository, UserVocabProgressRepository userVocabProgressRepository, GameLogRepository gameLogRepository) {
+    public GameServiceImpl(VocabularyRepository vocabularyRepository,
+                           UserRepository userRepository,
+                           GameSessionRepository gameSessionRepository,
+                           UserVocabProgressRepository userVocabProgressRepository,
+                           GameLogRepository gameLogRepository,
+                           CollectionVocabRepository collectionVocabRepository,
+                           UserVocabProgressService userVocabProgressService) {
         this.vocabularyRepository = vocabularyRepository;
         this.userRepository = userRepository;
         this.gameSessionRepository = gameSessionRepository;
         this.userVocabProgressRepository = userVocabProgressRepository;
         this.gameLogRepository = gameLogRepository;
+        this.collectionVocabRepository = collectionVocabRepository;
+        this.userVocabProgressService = userVocabProgressService;
     }
 
     public List<QuestionResponseDTO> generateQuestions(String email, String gameType, GameInitRequestDTO request) {
 
-        // User chon va ta dua vao request.getMode() va getSourceId() de chon vocab
-        // VD: Lay theo topic
-        List<VocabularyEntity> vocabs;
-        if("TOPIC".equalsIgnoreCase(request.getMode())){
-            vocabs = vocabularyRepository.findByLesson_Topic_TopicId(request.getSourceId());
-        } else {
-            vocabs = vocabularyRepository.findAll();
-            // Tam thoi lay het (sau nay them dieu kien lesson, collection, ...)
+        List<VocabularyEntity> vocabs = getVocabsByRequest(request);
+        List<VocabStatus> requestedStatuses = parseStatuses(request.getStatuses());
+        if (!requestedStatuses.isEmpty()) {
+            vocabs = vocabs.stream()
+                    .filter(vocab -> requestedStatuses.contains(resolveStatus(email, vocab.getVocabId())))
+                    .collect(Collectors.toList());
         }
 
         // Random danh sach tu vung ngau nhien
         Collections.shuffle(vocabs);
 
         // Lay theo so luong tu nguoi dung yeu cau
-        int limit = Math.min(vocabs.size(), request.getWordCount());
+        int requestedWordCount = request.getWordCount() != null ? request.getWordCount() : vocabs.size();
+        int limit = Math.min(vocabs.size(), requestedWordCount);
         List<VocabularyEntity> selectedVocabs = vocabs.subList(0, limit);
 
         // Lay tat ca nghia trong database de lam dap an sai
@@ -73,7 +82,8 @@ public class GameServiceImpl implements GameService{
                     .meaning(vocab.getMeaning())
                     .pronunciation(vocab.getPronunciation())
                     .audio(vocab.getAudio())
-                    .wordType(vocab.getWordType());
+                    .wordType(vocab.getWordType())
+                    .status(resolveStatus(email, vocab.getVocabId()).name());
 
             // Truong hop la game trac nghiem -> Sinh 4 dap an
             if("QUIZ".equalsIgnoreCase(gameType)) {
@@ -98,6 +108,49 @@ public class GameServiceImpl implements GameService{
             result.add(builder.build());
         }
         return result;
+    }
+
+    private List<VocabularyEntity> getVocabsByRequest(GameInitRequestDTO request) {
+        String mode = request.getMode() != null ? request.getMode().toUpperCase(Locale.ROOT) : "";
+        Long sourceId = request.getSourceId();
+
+        if ("TOPIC".equals(mode) && sourceId != null) {
+            return vocabularyRepository.findByLesson_Topic_TopicId(sourceId);
+        }
+        if ("LESSON".equals(mode) && sourceId != null) {
+            return vocabularyRepository.findByLesson_LessonId(sourceId);
+        }
+        if ("COLLECTION".equals(mode) && sourceId != null) {
+            return collectionVocabRepository.findByCollection_CollectionId(sourceId)
+                    .stream()
+                    .map(CollectionVocabEntity::getVocab)
+                    .collect(Collectors.toList());
+        }
+
+        return vocabularyRepository.findAll();
+    }
+
+    private List<VocabStatus> parseStatuses(List<String> statuses) {
+        if (statuses == null) {
+            return List.of();
+        }
+
+        return statuses.stream()
+                .map(status -> {
+                    try {
+                        return VocabStatus.valueOf(status.toUpperCase(Locale.ROOT));
+                    } catch (IllegalArgumentException ex) {
+                        return null;
+                    }
+                })
+                .filter(status -> status != null)
+                .collect(Collectors.toList());
+    }
+
+    private VocabStatus resolveStatus(String email, Long vocabId) {
+        return VocabStatusResolver.resolve(userVocabProgressRepository
+                .findFirstByUser_EmailAndVocab_VocabIdOrderByCreatedAtDesc(email, vocabId)
+                .orElse(null));
     }
 
     @Override
@@ -139,39 +192,7 @@ public class GameServiceImpl implements GameService{
                     .build();
             logsToSave.add(gameLog);
 
-            // Cap nhat bang User_vocab_progress
-            UserVocabProgressEntity progress = userVocabProgressRepository
-                    .findByUser_EmailAndVocab_VocabId(email, vocab.getVocabId())
-                    .orElse(new UserVocabProgressEntity());
-
-            if(progress.getId() == null) {
-                progress.setUser(user);
-                progress.setVocab(vocab);
-                progress.setCorrectCount(0);
-                progress.setIncorrectCount(0);
-            }
-
-            // Cong/Tru diem tien do
-            if(logDTO.getIsCorrect()) {
-                progress.setCorrectCount(progress.getCorrectCount() + 1);
-            }  else {
-                progress.setIncorrectCount(progress.getIncorrectCount() + 1);
-            }
-
-            // Tinh ti le thuoc tu vung
-            int totalAttempts = progress.getCorrectCount() + progress.getIncorrectCount();
-            float rememberRate = ((float) progress.getCorrectCount() / totalAttempts) * 100;
-            progress.setRememberRate(rememberRate);
-
-            // Phan cap do level tu vung
-            if(rememberRate >= 80 && totalAttempts >= 5) {
-                progress.setStatus(VocabStatus.MASTERED);
-            } else if(totalAttempts >= 1){
-                progress.setStatus(VocabStatus.LEARNING);
-            }
-
-            progress.setLastLearn(LocalDateTime.now());
-            userVocabProgressRepository.save(progress);
+            userVocabProgressService.updateProgress(user.getUserId(), vocab.getVocabId(), logDTO.getIsCorrect());
         }
 
         // Luu lai toan bo list log de tang toc do ghi DB

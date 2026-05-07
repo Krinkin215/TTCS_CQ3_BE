@@ -17,6 +17,8 @@ public interface CollectionVocabRepository extends JpaRepository<CollectionVocab
 
     List<CollectionVocabEntity> findByCollection(CollectionEntity collection);
 
+    List<CollectionVocabEntity> findByCollection_CollectionId(Long collectionId);
+
     int countByCollection(CollectionEntity collection);
 
     boolean existsByCollection_CollectionIdAndVocab_VocabId(Long collectionId, Long vocabId);

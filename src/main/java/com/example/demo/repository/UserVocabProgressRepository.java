@@ -18,6 +18,8 @@ public interface UserVocabProgressRepository extends JpaRepository<UserVocabProg
     //Tìm tiến trình cũ của 1 user cụ thể trên 1 từ vựng cụ thể
     Optional<UserVocabProgressEntity> findByUser_EmailAndVocab_VocabId(String email, Long vocabId);
 
+    Optional<UserVocabProgressEntity> findFirstByUser_EmailAndVocab_VocabIdOrderByCreatedAtDesc(String email, Long vocabId);
+
     //Lấy từ theo trạng thái cụ thể user, ưu tiên thẻ chưa học xếp lên trên
     List<UserVocabProgressEntity> findByUser_EmailAndStatusInOrderByLastLearnAsc(String email, List<VocabStatus> status);
 
@@ -37,4 +39,54 @@ public interface UserVocabProgressRepository extends JpaRepository<UserVocabProg
             )
             """)
     List<UserVocabProgressEntity> findLatestByUser(@Param("user") UserEntity user);
+
+    /**
+     * Lấy bản ghi progress mới nhất của mỗi từ trong collection, cho một user cụ thể.
+     * Kết quả: danh sách [vocabId, status] - chỉ những từ đã có progress.
+     */
+    @Query("""
+            SELECT p.vocab.vocabId, p.status, p.pForget, p.correctCount, p.incorrectCount
+            FROM UserVocabProgressEntity p
+            WHERE p.user = :user
+            AND p.vocab.vocabId IN (
+                SELECT cv.vocab.vocabId FROM CollectionVocabEntity cv
+                WHERE cv.collection.collectionId = :collectionId
+            )
+            AND p.createdAt = (
+                SELECT MAX(p2.createdAt) FROM UserVocabProgressEntity p2
+                WHERE p2.user = :user AND p2.vocab = p.vocab
+            )
+            """)
+    List<Object[]> findLatestProgressInCollection(
+            @Param("user") UserEntity user,
+            @Param("collectionId") Long collectionId);
+
+    /**
+     * Tổng số từ trong một collection.
+     */
+    @Query("SELECT COUNT(cv) FROM CollectionVocabEntity cv WHERE cv.collection.collectionId = :collectionId")
+    long countVocabsInCollection(@Param("collectionId") Long collectionId);
+
+    /**
+     * Lấy bản ghi progress mới nhất của mỗi từ trong lesson, cho một user cụ thể.
+     */
+    @Query("""
+            SELECT p.vocab.vocabId, p.status, p.pForget, p.correctCount, p.incorrectCount
+            FROM UserVocabProgressEntity p
+            WHERE p.user = :user
+            AND p.vocab.lesson.lessonId = :lessonId
+            AND p.createdAt = (
+                SELECT MAX(p2.createdAt) FROM UserVocabProgressEntity p2
+                WHERE p2.user = :user AND p2.vocab = p.vocab
+            )
+            """)
+    List<Object[]> findLatestProgressInLesson(
+            @Param("user") UserEntity user,
+            @Param("lessonId") Long lessonId);
+
+    /**
+     * Tổng số từ trong một lesson.
+     */
+    @Query("SELECT COUNT(v) FROM VocabularyEntity v WHERE v.lesson.lessonId = :lessonId")
+    long countVocabsInLesson(@Param("lessonId") Long lessonId);
 }

@@ -91,4 +91,6 @@ public interface UserVocabProgressRepository extends JpaRepository<UserVocabProg
      */
     @Query("SELECT COUNT(v) FROM VocabularyEntity v WHERE v.lesson.lessonId = :lessonId")
     long countVocabsInLesson(@Param("lessonId") Long lessonId);
+
+    Optional<UserVocabProgressEntity> findFirstByUser_EmailAndVocab_VocabIdOrderByCreatedAtDesc(String email, Long vocabId);
 }

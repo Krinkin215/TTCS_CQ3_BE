@@ -15,11 +15,15 @@ import com.example.demo.entity.UserVocabProgressEntity;
 import com.example.demo.entity.VocabularyEntity;
 import com.example.demo.repository.CollectionRepository;
 import com.example.demo.repository.CollectionVocabRepository;
+import com.example.demo.repository.GameLogRepository;
 import com.example.demo.repository.LessonRepository;
 import com.example.demo.repository.UserVocabProgressRepository;
 import com.example.demo.repository.VocabularyRepository;
 import com.example.demo.security.CustomUserDetails;
 import com.example.demo.service.VocabularyService;
+
+import jakarta.transaction.Transactional;
+
 import com.example.demo.exception.NotFoundException;
 
 import lombok.RequiredArgsConstructor;
@@ -34,7 +38,7 @@ public class VocabularyServiceImpl implements VocabularyService {
     private final CollectionRepository collectionRepository;
     private final CollectionVocabRepository collectionVocabRepository;
     private final UserVocabProgressRepository userVocabProgressRepository;
-
+    private final GameLogRepository gameLogRepository;
     // Build sẵn hàm trả về
     private VocabularyResponseDTO toResponseDTO(VocabularyEntity vocab) {
         UserVocabProgressEntity progress = getCurrentUserProgress(vocab.getVocabId());
@@ -162,7 +166,16 @@ public class VocabularyServiceImpl implements VocabularyService {
     }
 
     @Override
+    @Transactional
     public void deleteVocab(Long id){
+
+        VocabularyEntity vocab = vocabularyRepository.findById(id)
+            .orElseThrow(() -> new NotFoundException("Không tìm thấy vocabulary"));
+
+        // Xóa các bảng phụ thuộc vào vocab trước
+        userVocabProgressRepository.deleteByVocab_VocabId(id);
+        collectionVocabRepository.deleteByVocab_VocabId(id);
+        gameLogRepository.deleteByVocab_VocabId(id);
 
         vocabularyRepository.deleteById(id);
     }

@@ -1,6 +1,7 @@
 package com.example.demo.controller;
 
 import java.util.List;
+import java.io.IOException;
 
 import com.example.demo.dto.response.VocabularyResponseDTO;
 import com.example.demo.service.VocabularyService;
@@ -8,8 +9,10 @@ import com.example.demo.service.VocabularyService;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.example.demo.dto.request.TopicRequestDTO;
 import com.example.demo.dto.response.TopicResponseDTO;
@@ -56,6 +59,18 @@ public class TopicController {
 
         topicService.deleteTopic(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping(value = "/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<String> uploadTopicImage(
+            @PathVariable Long id,
+            @RequestParam("file") MultipartFile file) {
+        try {
+            String imageUrl = topicService.uploadTopicImage(id, file);
+            return ResponseEntity.ok(imageUrl);
+        } catch (IOException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Lỗi khi tải ảnh lên");
+        }
     }
 
     @GetMapping("/{id}/vocabularies")

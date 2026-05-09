@@ -36,5 +36,7 @@ public interface CollectionVocabRepository extends JpaRepository<CollectionVocab
 
         void deleteByVocab_Lesson_LessonId(Long lessonId);
 
+        void deleteByVocab_VocabId(Long vocabId);
+
         List<CollectionVocabEntity> findByCollection_CollectionId(Long collectionId);
 }

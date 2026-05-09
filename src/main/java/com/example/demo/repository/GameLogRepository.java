@@ -10,4 +10,6 @@ public interface GameLogRepository extends JpaRepository<GameLogEntity, Long> {
     void deleteByVocab_Lesson_Topic_TopicId(Long topicId);
 
     void deleteByVocab_Lesson_LessonId(Long lessonId);
+
+    void deleteByVocab_VocabId(Long vocabId);
 }

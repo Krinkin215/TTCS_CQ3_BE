@@ -18,7 +18,7 @@ public interface UserVocabProgressRepository extends JpaRepository<UserVocabProg
     // Tìm tiến trình cũ của 1 user cụ thể trên 1 từ vựng cụ thể
     Optional<UserVocabProgressEntity> findByUser_EmailAndVocab_VocabId(String email, Long vocabId);
 
-    // Lấy từ theo trạng thái cụ thể user, ưu tiên thẻ chưa học xếp lên trên
+//     Lấy từ theo trạng thái cụ thể user, ưu tiên thẻ chưa học xếp lên trên
     List<UserVocabProgressEntity> findByUser_EmailAndStatusInOrderByLastLearnAsc(String email,
             List<VocabStatus> status);
 
@@ -40,6 +40,8 @@ public interface UserVocabProgressRepository extends JpaRepository<UserVocabProg
     List<UserVocabProgressEntity> findLatestByUser(@Param("user") UserEntity user);
 
     void deleteByVocab_Lesson_LessonId(Long lessonId);
+
+    void deleteByVocab_VocabId(Long vocabId);
 
     /**
      * Lấy bản ghi progress mới nhất của mỗi từ trong collection, cho một user cụ

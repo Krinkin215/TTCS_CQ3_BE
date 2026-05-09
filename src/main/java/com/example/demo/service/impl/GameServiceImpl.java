@@ -17,6 +17,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -51,6 +53,7 @@ public class GameServiceImpl implements GameService{
     public List<QuestionResponseDTO> generateQuestions(String email, String gameType, GameInitRequestDTO request) {
 
         List<VocabularyEntity> vocabs = getVocabsByRequest(request);
+        boolean hasExplicitVocabIds = request.getVocabIds() != null && !request.getVocabIds().isEmpty();
         List<VocabStatus> requestedStatuses = parseStatuses(request.getStatuses());
         if (!requestedStatuses.isEmpty()) {
             vocabs = vocabs.stream()
@@ -58,8 +61,10 @@ public class GameServiceImpl implements GameService{
                     .collect(Collectors.toList());
         }
 
-        // Random danh sach tu vung ngau nhien
-        Collections.shuffle(vocabs);
+        if (!hasExplicitVocabIds) {
+            // Chi random khi backend tu lay theo topic/lesson/collection; danh sach vocabIds phai giu dung lua chon cua user.
+            Collections.shuffle(vocabs);
+        }
 
         // Lay theo so luong tu nguoi dung yeu cau
         int requestedWordCount = request.getWordCount() != null ? request.getWordCount() : vocabs.size();
@@ -113,6 +118,21 @@ public class GameServiceImpl implements GameService{
     private List<VocabularyEntity> getVocabsByRequest(GameInitRequestDTO request) {
         String mode = request.getMode() != null ? request.getMode().toUpperCase(Locale.ROOT) : "";
         Long sourceId = request.getSourceId();
+        List<Long> vocabIds = request.getVocabIds();
+
+        if (vocabIds != null && !vocabIds.isEmpty()) {
+            // Khi frontend gui vocabIds, game phai chi dung dung cac tu user da tick, khong lay them tu nguon khac.
+            Map<Long, VocabularyEntity> vocabById = vocabularyRepository.findAllById(vocabIds)
+                    .stream()
+                    .collect(Collectors.toMap(VocabularyEntity::getVocabId, Function.identity()));
+
+            // Giu thu tu theo payload frontend de ket qua on tap nhat quan voi danh sach da chon.
+            return vocabIds.stream()
+                    .distinct()
+                    .map(vocabById::get)
+                    .filter(vocab -> vocab != null)
+                    .collect(Collectors.toList());
+        }
 
         if ("TOPIC".equals(mode) && sourceId != null) {
             return vocabularyRepository.findByLesson_Topic_TopicId(sourceId);

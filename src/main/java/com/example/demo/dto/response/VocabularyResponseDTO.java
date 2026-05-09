@@ -2,6 +2,7 @@ package com.example.demo.dto.response;
 
 import com.example.demo.enums.VocabLevel;
 import com.example.demo.enums.VocabStatus;
+
 import lombok.Builder;
 import lombok.Data;
 

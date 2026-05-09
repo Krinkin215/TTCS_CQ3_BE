@@ -22,7 +22,6 @@ public class TopicEntity {
     @Column(name = "topic_name", nullable = false)
     private String topicName;
 
-    @Lob
-    @Column(name = "image", columnDefinition = "LONGTEXT")
+    @Column(name = "image", columnDefinition = "VARCHAR(255)")
     private String image;
 }

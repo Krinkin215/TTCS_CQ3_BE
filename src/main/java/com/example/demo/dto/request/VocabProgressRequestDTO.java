@@ -18,4 +18,6 @@ public class VocabProgressRequestDTO {
 
     @NotNull(message = "Hãy chọn đáp án")
     private Boolean isCorrect;
+
+    private Integer responseTime;
 }

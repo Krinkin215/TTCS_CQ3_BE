@@ -212,7 +212,12 @@ public class GameServiceImpl implements GameService{
                     .build();
             logsToSave.add(gameLog);
 
-            userVocabProgressService.updateProgress(user.getUserId(), vocab.getVocabId(), logDTO.getIsCorrect());
+            userVocabProgressService.updateProgress(
+                    user.getUserId(),
+                    vocab.getVocabId(),
+                    logDTO.getIsCorrect(),
+                    logDTO.getTimeSpent()
+            );
         }
 
         // Luu lai toan bo list log de tang toc do ghi DB

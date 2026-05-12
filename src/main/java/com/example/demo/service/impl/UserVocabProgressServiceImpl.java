@@ -102,6 +102,12 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
     @Override
     @Transactional
     public void updateProgress(Long userId, Long vocabId, boolean isCorrect) {
+        updateProgress(userId, vocabId, isCorrect, 1);
+    }
+
+    @Override
+    @Transactional
+    public void updateProgress(Long userId, Long vocabId, boolean isCorrect, Integer responseTime) {
         UserEntity user = userRepository.findById(userId)
             .orElseThrow(() -> new RuntimeException("Không tìm thấy user"));
         VocabularyEntity vocab = vocabRepository.findById(vocabId)
@@ -130,10 +136,10 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
             rememberRate *= 0.85f;
         }
 
-        float responseTime = 1000f;
+        float safeResponseTime = responseTime != null && responseTime > 0 ? responseTime.floatValue() : 1f;
 
         PredictRequestDTO request = PredictRequestDTO.builder()
-            .responseTime(responseTime)
+            .responseTime(safeResponseTime)
             .correctCount(correctCount)
             .incorrectCount(incorrectCount)
             .rememberRate(rememberRate)

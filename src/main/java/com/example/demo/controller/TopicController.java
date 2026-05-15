@@ -1,17 +1,18 @@
 package com.example.demo.controller;
 
 import java.util.List;
-import java.util.Map;
+import java.io.IOException;
 
 import com.example.demo.dto.response.VocabularyResponseDTO;
-import com.example.demo.service.CsvImportService;
 import com.example.demo.service.VocabularyService;
 
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.example.demo.dto.request.TopicRequestDTO;
 import com.example.demo.dto.response.TopicResponseDTO;
@@ -20,7 +21,6 @@ import com.example.demo.service.LessonService;
 import com.example.demo.dto.response.LessonResponseDTO;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/topics")
@@ -28,7 +28,6 @@ import org.springframework.web.multipart.MultipartFile;
 public class TopicController {
 
     private final TopicService topicService;
-    private final CsvImportService csvImportService;
     private final VocabularyService vocabularyService;
     private final LessonService lessonService;
 
@@ -62,21 +61,15 @@ public class TopicController {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/{topicId}/vocabularies/import")
-    public ResponseEntity<?> importCSV(@PathVariable String topicId, @RequestParam("file") MultipartFile file) {
-        Long parsedTopicId = parseTopicId(topicId);
-
-        if (file.isEmpty() || !file.getOriginalFilename().endsWith(".csv")) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Không đúng định dạng file csv"));
-        }
+    @PostMapping(value = "/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<String> uploadTopicImage(
+            @PathVariable Long id,
+            @RequestParam("file") MultipartFile file) {
         try {
-            // Tạm thời hardcode adminId = 1L giống AdminVocabularyController
-            Long adminId = 1L;
-            Map<String, Object> result = csvImportService.importForAdmin(file, parsedTopicId, null, adminId);
-            return ResponseEntity.ok(result);
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError()
-                    .body(Map.of("error", e.getMessage()));
+            String imageUrl = topicService.uploadTopicImage(id, file);
+            return ResponseEntity.ok(imageUrl);
+        } catch (IOException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Lỗi khi tải ảnh lên");
         }
     }
 

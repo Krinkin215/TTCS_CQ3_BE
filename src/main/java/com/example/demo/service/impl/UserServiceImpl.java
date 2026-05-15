@@ -231,7 +231,12 @@ public class UserServiceImpl implements UserService {
         UserEntity user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy người dùng"));
 
-        userVocabProgressService.updateProgress(user.getUserId(), request.getVocabId(), request.getIsCorrect());
+        userVocabProgressService.updateProgress(
+                user.getUserId(),
+                request.getVocabId(),
+                request.getIsCorrect(),
+                request.getResponseTime()
+        );
     }
 
     @Override

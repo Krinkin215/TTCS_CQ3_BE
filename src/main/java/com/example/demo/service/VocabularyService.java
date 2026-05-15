@@ -5,6 +5,7 @@ import java.util.List;
 import com.example.demo.dto.request.VocabularyRequestDTO;
 import com.example.demo.dto.response.VocabularyResponseDTO;
 
+
 public interface VocabularyService {
     VocabularyResponseDTO createVocab(VocabularyRequestDTO request);
     List<VocabularyResponseDTO> getVocabsByLessonId(Long lessonId);

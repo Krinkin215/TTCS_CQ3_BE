@@ -5,6 +5,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.example.demo.dto.request.TopicRequestDTO;
 import com.example.demo.dto.response.TopicResponseDTO;
@@ -17,9 +18,11 @@ import com.example.demo.repository.FavouriteVocabRepository;
 import com.example.demo.repository.UserVocabProgressRepository;
 import com.example.demo.repository.CollectionVocabRepository;
 import com.example.demo.service.TopicService;
+import com.example.demo.service.CloudinaryService;
 import com.example.demo.exception.NotFoundException;
 
 import lombok.RequiredArgsConstructor;
+import java.io.IOException;
 
 @Service
 @RequiredArgsConstructor
@@ -32,6 +35,7 @@ public class TopicServiceImpl implements TopicService {
         private final FavouriteVocabRepository favouriteVocabRepository;
         private final UserVocabProgressRepository userVocabProgressRepository;
         private final CollectionVocabRepository collectionVocabRepository;
+        private final CloudinaryService cloudinaryService;
 
         @Override
         public TopicResponseDTO createTopic(TopicRequestDTO request) {
@@ -110,5 +114,19 @@ public class TopicServiceImpl implements TopicService {
                 vocabularyRepository.deleteByLesson_Topic_TopicId(id);
                 lessonRepository.deleteByTopic(topic);
                 topicRepository.deleteById(id);
+        }
+
+        @Override
+        public String uploadTopicImage(Long id, MultipartFile file) throws IOException {
+                TopicEntity topic = topicRepository.findById(id)
+                                .orElseThrow(() -> new NotFoundException("Không tìm thấy topic"));
+
+                String fileName = "topic_" + id + "_" + System.currentTimeMillis();
+                String imageUrl = cloudinaryService.uploadImage(file, fileName);
+
+                topic.setImage(imageUrl);
+                topicRepository.save(topic);
+
+                return imageUrl;
         }
 }

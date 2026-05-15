@@ -15,24 +15,23 @@ import java.util.Optional;
 @Repository
 public interface UserVocabProgressRepository extends JpaRepository<UserVocabProgressEntity, Long> {
 
-    //Tìm tiến trình cũ của 1 user cụ thể trên 1 từ vựng cụ thể
+    // Tìm tiến trình cũ của 1 user cụ thể trên 1 từ vựng cụ thể
     Optional<UserVocabProgressEntity> findByUser_EmailAndVocab_VocabId(String email, Long vocabId);
 
-    Optional<UserVocabProgressEntity> findFirstByUser_EmailAndVocab_VocabIdOrderByCreatedAtDesc(String email, Long vocabId);
-
-    //Lấy từ theo trạng thái cụ thể user, ưu tiên thẻ chưa học xếp lên trên
-    List<UserVocabProgressEntity> findByUser_EmailAndStatusInOrderByLastLearnAsc(String email, List<VocabStatus> status);
+//     Lấy từ theo trạng thái cụ thể user, ưu tiên thẻ chưa học xếp lên trên
+    List<UserVocabProgressEntity> findByUser_EmailAndStatusInOrderByLastLearnAsc(String email,
+            List<VocabStatus> status);
 
     UserVocabProgressEntity findTopByUserAndVocabOrderByCreatedAtDesc(UserEntity user, VocabularyEntity vocab);
 
     void deleteByVocab_Lesson_Topic_TopicId(Long topicId);
 
-    //lấy vocab dự đoán xác suất quên từ vựng
+    // lấy vocab dự đoán xác suất quên từ vựng
     @Query("""
             SELECT p FROM UserVocabProgressEntity p
             WHERE p.user = :user
             AND p.createdAt = (
-                SELECT MAX(p2.createdAt) 
+                SELECT MAX(p2.createdAt)
                 FROM UserVocabProgressEntity p2
                 WHERE p2.user = :user
                 AND p2.vocab = p.vocab
@@ -40,8 +39,13 @@ public interface UserVocabProgressRepository extends JpaRepository<UserVocabProg
             """)
     List<UserVocabProgressEntity> findLatestByUser(@Param("user") UserEntity user);
 
+    void deleteByVocab_Lesson_LessonId(Long lessonId);
+
+    void deleteByVocab_VocabId(Long vocabId);
+
     /**
-     * Lấy bản ghi progress mới nhất của mỗi từ trong collection, cho một user cụ thể.
+     * Lấy bản ghi progress mới nhất của mỗi từ trong collection, cho một user cụ
+     * thể.
      * Kết quả: danh sách [vocabId, status] - chỉ những từ đã có progress.
      */
     @Query("""
@@ -89,4 +93,6 @@ public interface UserVocabProgressRepository extends JpaRepository<UserVocabProg
      */
     @Query("SELECT COUNT(v) FROM VocabularyEntity v WHERE v.lesson.lessonId = :lessonId")
     long countVocabsInLesson(@Param("lessonId") Long lessonId);
+
+    Optional<UserVocabProgressEntity> findFirstByUser_EmailAndVocab_VocabIdOrderByCreatedAtDesc(String email, Long vocabId);
 }

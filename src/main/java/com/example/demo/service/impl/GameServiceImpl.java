@@ -12,6 +12,7 @@ import com.example.demo.service.UserVocabProgressService;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -32,6 +33,7 @@ public class GameServiceImpl implements GameService{
     private final GameLogRepository gameLogRepository;
     private final CollectionVocabRepository collectionVocabRepository;
     private final UserVocabProgressService userVocabProgressService;
+    private final UserStreakRepository userStreakRepository;
 
     // Tao constructor
     public GameServiceImpl(VocabularyRepository vocabularyRepository,
@@ -40,7 +42,8 @@ public class GameServiceImpl implements GameService{
                            UserVocabProgressRepository userVocabProgressRepository,
                            GameLogRepository gameLogRepository,
                            CollectionVocabRepository collectionVocabRepository,
-                           UserVocabProgressService userVocabProgressService) {
+                           UserVocabProgressService userVocabProgressService,
+                           UserStreakRepository userStreakRepository) {
         this.vocabularyRepository = vocabularyRepository;
         this.userRepository = userRepository;
         this.gameSessionRepository = gameSessionRepository;
@@ -48,6 +51,7 @@ public class GameServiceImpl implements GameService{
         this.gameLogRepository = gameLogRepository;
         this.collectionVocabRepository = collectionVocabRepository;
         this.userVocabProgressService = userVocabProgressService;
+        this.userStreakRepository = userStreakRepository;
     }
 
     public List<QuestionResponseDTO> generateQuestions(String email, String gameType, GameInitRequestDTO request) {
@@ -180,11 +184,13 @@ public class GameServiceImpl implements GameService{
         UserEntity user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new NullPointerException("Không tìm thấy người dùng"));
 
+        int sessionScore = request.getTotalScore() != null ? request.getTotalScore() : 0;
+
         // Luu lai game session
         GameSessionEntity session = GameSessionEntity.builder()
                 .user(user)
                 .gameType(gameType.toUpperCase())
-                .score(request.getTotalScore())
+                .score(sessionScore)
                 .timeSpent(request.getTimeSpent())
                 .startAt(LocalDateTime.now()) // Co the lay tu FE neu muon do chinh xac thoi gian cao hon
                 //.sourceType(SourceType.TOPIC)
@@ -223,5 +229,55 @@ public class GameServiceImpl implements GameService{
         // Luu lai toan bo list log de tang toc do ghi DB
         gameLogRepository.saveAll(logsToSave);
 
+        user.setTotalScore((user.getTotalScore() != null ? user.getTotalScore() : 0) + sessionScore);
+        updateStreakIfDailyGoalReached(user);
+    }
+
+    private void updateStreakIfDailyGoalReached(UserEntity user) {
+        LocalDate today = LocalDate.now();
+        LocalDateTime startOfDay = today.atStartOfDay();
+        LocalDateTime startOfNextDay = today.plusDays(1).atStartOfDay();
+
+        long todayTotalScore = gameSessionRepository.sumScoreByUserIdAndStartAtBetween(
+                user.getUserId(),
+                startOfDay,
+                startOfNextDay
+        );
+
+        if (todayTotalScore < 100) {
+            return;
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        UserStreakEntity streak = userStreakRepository.findById(user.getUserId())
+                .orElseGet(() -> UserStreakEntity.builder()
+                        .user(user)
+                        .currentStreak(0)
+                        .longestStreak(0)
+                        .build());
+
+        LocalDateTime lastStudy = streak.getLastStudy();
+        int currentStreak = streak.getCurrentStreak() != null ? streak.getCurrentStreak() : 0;
+
+        if (lastStudy == null) {
+            currentStreak = 1;
+        } else {
+            LocalDate lastStudyDate = lastStudy.toLocalDate();
+            if (lastStudyDate.equals(today)) {
+                // Da tinh streak cho hom nay, chi cap nhat moc hoc gan nhat.
+            } else if (lastStudyDate.equals(today.minusDays(1))) {
+                currentStreak++;
+            } else {
+                currentStreak = 1;
+            }
+        }
+
+        streak.setCurrentStreak(currentStreak);
+        streak.setLongestStreak(Math.max(
+                streak.getLongestStreak() != null ? streak.getLongestStreak() : 0,
+                currentStreak
+        ));
+        streak.setLastStudy(now);
+        userStreakRepository.save(streak);
     }
 }

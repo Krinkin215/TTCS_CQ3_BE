@@ -77,7 +77,7 @@ public class CollectionServiceImpl implements CollectionService {
                 VocabularyEntity vocab = vocabularyRepository.findById(vocabId)
                                 .orElseThrow(() -> new RuntimeException("Không tìm thấy từ vựng"));
                 if (collectionVocabRepository.existsByCollection_CollectionIdAndVocab_VocabId(collectionId, vocabId)) {
-                        return; // already exists, skip
+                        throw new RuntimeException("Từ vựng đã tồn tại trong bộ từ này");
                 }
                 CollectionVocabEntity cv = CollectionVocabEntity.builder()
                                 .collection(collection)

@@ -50,7 +50,7 @@ public class UserEntity {
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
     private UserStreakEntity streak;
 
-    @Column(name = "avatar", length = 500)
+    @Column(name = "avatar", columnDefinition = "LONGTEXT")
     private String avatarUrl;
 
     @Column(name = "total_score")

@@ -19,9 +19,9 @@ public class TopicEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long topicId;
 
-    @Column(name = "topic_name", nullable = false)
+    @Column(name = "topic_name", nullable = false, unique = true)
     private String topicName;
 
-    @Column(name = "image", columnDefinition = "VARCHAR(255)")
+    @Column(name = "image", columnDefinition = "LONGTEXT")
     private String image;
 }

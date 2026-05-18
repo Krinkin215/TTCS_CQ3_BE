@@ -1,7 +1,6 @@
 package com.example.demo.config;
 
 import com.example.demo.security.JwtAuthFilter;
-import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -13,8 +12,6 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -43,7 +40,7 @@ public class SecurityConfig {
                         "/api/topics",
                         "/api/topics/**",
                         "/api/lessons/**",
-                        "/api/vocabularies/**",
+                        // "/api/vocabularies/**",
                         "/api/templates/**", // api tải file csv mẫu
                         "/api/leaderboard", // leaderboard public - guest có thể xem, nếu có JWT thì FE gửi token để
                                             // highlight user hiện tại
@@ -67,8 +64,12 @@ public class SecurityConfig {
                                                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                                                 .requestMatchers("/api/collections", "/api/collections/**")
                                                 .authenticated()
-                                                // .requestMatchers(HttpMethod.POST,
-                                                // "/api/vocab/import").hasRole("ADMIN")
+
+                                                .requestMatchers(HttpMethod.GET, "/api/vocabularies/user")
+                                                .authenticated()
+                                                .requestMatchers(HttpMethod.POST, "/api/vocabularies/import")
+                                                .authenticated()
+
                                                 .requestMatchers(HttpMethod.POST, "/api/vocabularies").hasRole("ADMIN")
                                                 .requestMatchers(HttpMethod.PUT, "/api/vocabularies/**")
                                                 .hasRole("ADMIN")

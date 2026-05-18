@@ -5,13 +5,11 @@ import com.example.demo.entity.CollectionEntity;
 import com.example.demo.entity.CollectionVocabEntity;
 import com.example.demo.entity.LessonEntity;
 import com.example.demo.entity.TopicEntity;
-import com.example.demo.entity.UserEntity;
 import com.example.demo.entity.VocabularyEntity;
 import com.example.demo.repository.CollectionRepository;
 import com.example.demo.repository.CollectionVocabRepository;
 import com.example.demo.repository.LessonRepository;
 import com.example.demo.repository.TopicRepository;
-import com.example.demo.repository.UserRepository;
 import com.example.demo.repository.VocabularyRepository;
 import com.opencsv.CSVReader;
 import com.opencsv.CSVReaderBuilder;
@@ -28,7 +26,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -37,7 +34,6 @@ public class CsvImportService {
     private final TopicRepository topicRepository;
     private final VocabularyRepository vocabularyRepository;
     private final LessonRepository lessonRepository;
-    private final UserRepository userRepository;
     private final CollectionRepository collectionRepository;
     private final CollectionVocabRepository collectionVocabRepository;
 
@@ -45,6 +41,11 @@ public class CsvImportService {
     public Map<String, Object> importForUser(MultipartFile file, Long collectionId, Long userId) throws Exception {
         CollectionEntity collection = collectionRepository.findById(collectionId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy bộ sưu tập"));
+
+        // Kiem tra collection co thuoc ve user hien tai
+        if (!collection.getUser().getUserId().equals(userId)) {
+            throw new RuntimeException("Bạn không có quyền import vào bộ sưu tập này");
+        }
 
         BufferedReader reader = new BufferedReader(
                 new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8));
@@ -88,10 +89,11 @@ public class CsvImportService {
                     continue;
                 }
 
-                // Check for duplicates in user's collection
-                boolean exists = collectionVocabRepository.existsByCollectionIdAndWordIgnoreCase(collectionId, word);
-                if (exists) {
-                    errors.add("Dòng " + lineNum + ": từ '" + word + "' đã tồn tại trong bộ sưu tập");
+                // Check từ đã tồn tại trong collection này chưa
+                boolean existsInCollection = collectionVocabRepository
+                        .existsByCollectionIdAndWordIgnoreCase(collectionId, word);
+                if (existsInCollection) {
+                    errors.add("Dòng " + lineNum + ": Từ '" + word + "' đã tồn tại trong bộ sưu tập");
                     continue;
                 }
 
@@ -105,7 +107,7 @@ public class CsvImportService {
                             .level(level)
                             .example(example)
                             .createdBy(userId)
-                            .lesson(null) // User created vocab does not belong to a specific lesson by default
+                            .lesson(null) // Từ do user tạo không thuộc bài học cụ thể nào
                             .build();
 
                     vocabList.add(vocab);
@@ -123,8 +125,10 @@ public class CsvImportService {
             }
         }
 
-        // Save records
+        // Save vocab MỚI trước để có ID
         vocabularyRepository.saveAll(vocabList);
+        vocabularyRepository.flush(); // Đảm bảo ID đã được gán
+        // Save tất cả (cả từ mới lẫn từ cũ) vào collection
         collectionVocabRepository.saveAll(collectionVocabList);
 
         Map<String, Object> result = new HashMap<>();

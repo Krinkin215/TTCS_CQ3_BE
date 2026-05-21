@@ -3,9 +3,11 @@ package com.example.demo.service.impl;
 import com.example.demo.dto.request.UserLoginDTO;
 import com.example.demo.dto.request.UserRegisterDTO;
 import com.example.demo.dto.response.AuthResponse;
+import com.example.demo.entity.CollectionEntity;
 import com.example.demo.entity.UserEntity;
 import com.example.demo.entity.UserStreakEntity;
 import com.example.demo.enums.Role;
+import com.example.demo.repository.CollectionRepository;
 import com.example.demo.repository.UserRepository;
 import com.example.demo.repository.UserStreakRepository;
 import com.example.demo.security.CustomUserDetails;
@@ -26,6 +28,7 @@ public class AuthServiceImpl implements AuthService {
 
     private final UserRepository userRepository;
     private final UserStreakRepository userStreakRepository;
+    private final CollectionRepository collectionRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
@@ -58,6 +61,13 @@ public class AuthServiceImpl implements AuthService {
                 .longestStreak(0)
                 .build();
         userStreakRepository.save(streak);
+
+        // Tự động tạo collection mặc định "Từ vựng của tôi" cho mỗi user mới
+        CollectionEntity defaultCollection = CollectionEntity.builder()
+                .user(savedUser)
+                .collectionName("Từ vựng của tôi")
+                .build();
+        collectionRepository.save(defaultCollection);
 
         CustomUserDetails userDetails = new CustomUserDetails(user);
         return buildAuthResponse(userDetails, user);

@@ -32,6 +32,7 @@ public class GameServiceImpl implements GameService{
     private final UserVocabProgressRepository userVocabProgressRepository;
     private final GameLogRepository gameLogRepository;
     private final CollectionVocabRepository collectionVocabRepository;
+    private final CollectionRepository collectionRepository;
     private final UserVocabProgressService userVocabProgressService;
     private final UserStreakRepository userStreakRepository;
 
@@ -42,6 +43,7 @@ public class GameServiceImpl implements GameService{
                            UserVocabProgressRepository userVocabProgressRepository,
                            GameLogRepository gameLogRepository,
                            CollectionVocabRepository collectionVocabRepository,
+                           CollectionRepository collectionRepository,
                            UserVocabProgressService userVocabProgressService,
                            UserStreakRepository userStreakRepository) {
         this.vocabularyRepository = vocabularyRepository;
@@ -50,6 +52,7 @@ public class GameServiceImpl implements GameService{
         this.userVocabProgressRepository = userVocabProgressRepository;
         this.gameLogRepository = gameLogRepository;
         this.collectionVocabRepository = collectionVocabRepository;
+        this.collectionRepository = collectionRepository;
         this.userVocabProgressService = userVocabProgressService;
         this.userStreakRepository = userStreakRepository;
     }
@@ -145,6 +148,11 @@ public class GameServiceImpl implements GameService{
             return vocabularyRepository.findByLesson_LessonId(sourceId);
         }
         if ("COLLECTION".equals(mode) && sourceId != null) {
+            CollectionEntity coll = collectionRepository.findById(sourceId).orElse(null);
+            // Nếu collection là "Từ vựng của tôi", lấy từ vocabulary do user tự tạo
+            if (coll != null && "Từ vựng của tôi".equals(coll.getCollectionName()) && coll.getUser() != null) {
+                return vocabularyRepository.findByCreatedBy(coll.getUser().getUserId());
+            }
             return collectionVocabRepository.findByCollection_CollectionId(sourceId)
                     .stream()
                     .map(CollectionVocabEntity::getVocab)

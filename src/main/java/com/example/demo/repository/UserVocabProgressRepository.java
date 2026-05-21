@@ -94,5 +94,22 @@ public interface UserVocabProgressRepository extends JpaRepository<UserVocabProg
     @Query("SELECT COUNT(v) FROM VocabularyEntity v WHERE v.lesson.lessonId = :lessonId")
     long countVocabsInLesson(@Param("lessonId") Long lessonId);
 
+    /**
+     * Lấy progress mới nhất cho một danh sách vocabId cụ thể (dùng cho "Từ vựng của tôi").
+     */
+    @Query("""
+            SELECT p.vocab.vocabId, p.status, p.pForget, p.correctCount, p.incorrectCount
+            FROM UserVocabProgressEntity p
+            WHERE p.user = :user
+            AND p.vocab.vocabId IN :vocabIds
+            AND p.createdAt = (
+                SELECT MAX(p2.createdAt) FROM UserVocabProgressEntity p2
+                WHERE p2.user = :user AND p2.vocab = p.vocab
+            )
+            """)
+    List<Object[]> findLatestProgressForVocabIds(
+            @Param("user") UserEntity user,
+            @Param("vocabIds") List<Long> vocabIds);
+
     Optional<UserVocabProgressEntity> findFirstByUser_EmailAndVocab_VocabIdOrderByCreatedAtDesc(String email, Long vocabId);
 }

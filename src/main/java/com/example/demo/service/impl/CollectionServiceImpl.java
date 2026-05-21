@@ -30,7 +30,24 @@ public class CollectionServiceImpl implements CollectionService {
 
         @Override
         public List<CollectionResponseDTO> getUserCollections(Long userId) {
+                UserEntity user = userRepository.findById(userId)
+                                .orElseThrow(() -> new RuntimeException("Người dùng không tồn tại"));
+
                 List<CollectionEntity> collections = collectionRepository.findByUser_UserId(userId);
+
+                // Tự động tạo "Từ vựng của tôi" nếu user chưa có (user cũ hoặc bị thiếu)
+                final String DEFAULT_NAME = "Từ vựng của tôi";
+                boolean hasDefault = collections.stream()
+                                .anyMatch(c -> DEFAULT_NAME.equals(c.getCollectionName()));
+                if (!hasDefault) {
+                        CollectionEntity defaultCollection = CollectionEntity.builder()
+                                        .user(user)
+                                        .collectionName(DEFAULT_NAME)
+                                        .build();
+                        collectionRepository.save(defaultCollection);
+                        collections = collectionRepository.findByUser_UserId(userId);
+                }
+
                 return collections.stream()
                                 .map(c -> CollectionResponseDTO.builder()
                                                 .collectionId(c.getCollectionId())

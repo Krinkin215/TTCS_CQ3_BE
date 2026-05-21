@@ -20,6 +20,7 @@ import com.example.demo.exception.NotFoundException;
 import com.example.demo.repository.UserRepository;
 import com.example.demo.repository.UserVocabProgressRepository;
 import com.example.demo.repository.VocabularyRepository;
+import com.example.demo.repository.CollectionRepository;
 import com.example.demo.service.MLService;
 import com.example.demo.service.UserVocabProgressService;
 
@@ -32,6 +33,7 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
     private final UserVocabProgressRepository progressRepository;
     private final UserRepository userRepository;
     private final VocabularyRepository vocabRepository;
+    private final CollectionRepository collectionRepository;
     private final MLService mlService;
 
     @Override
@@ -176,6 +178,17 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
     public VocabStatusSummaryDTO getStatusSummaryForCollection(Long userId, Long collectionId) {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy user"));
+
+        // Kiểm tra nếu đây là "Từ vựng của tôi" → dùng từ do user tự tạo
+        var collection = collectionRepository.findById(collectionId).orElse(null);
+        if (collection != null && "Từ vựng của tôi".equals(collection.getCollectionName())) {
+            long totalCount = vocabRepository.findByCreatedBy(userId).size();
+            List<Long> userVocabIds = vocabRepository.findByCreatedBy(userId)
+                    .stream().map(v -> v.getVocabId()).collect(java.util.stream.Collectors.toList());
+            List<Object[]> rows = userVocabIds.isEmpty() ? java.util.Collections.emptyList()
+                    : progressRepository.findLatestProgressForVocabIds(user, userVocabIds);
+            return buildSummary(totalCount, rows);
+        }
 
         long totalCount = progressRepository.countVocabsInCollection(collectionId);
         List<Object[]> rows = progressRepository.findLatestProgressInCollection(user, collectionId);

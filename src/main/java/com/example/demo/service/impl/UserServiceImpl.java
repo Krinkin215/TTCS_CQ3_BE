@@ -279,7 +279,7 @@ public class UserServiceImpl implements UserService {
                                 .meaning(entity.getMeaning())
                                 .pronunciation(entity.getPronunciation())
                                 .example(entity.getExample())
-                                .audio(entity.getAudio())
+                                //.audio(entity.getAudio())
                                 .level(entity.getLevel())
                                 .status(VocabStatusResolver.resolve(progress))
                                 .pForget(progress.getPForget())

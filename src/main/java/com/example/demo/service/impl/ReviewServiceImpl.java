@@ -63,7 +63,7 @@ public class ReviewServiceImpl implements ReviewService {
                     .meaning(v.getMeaning())
                     .pronunciation(v.getPronunciation())
                     .example(v.getExample())
-                    .audio(v.getAudio())
+                    //.audio(v.getAudio())
                     .level(v.getLevel())
                     .status(VocabStatusResolver.resolve(1, scoreObj.getScore()))
                     .pForget(scoreObj.getScore())

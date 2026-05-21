@@ -39,12 +39,14 @@ public class CsvImportService {
 
     @Transactional
     public Map<String, Object> importForUser(MultipartFile file, Long collectionId, Long userId) throws Exception {
-        CollectionEntity collection = collectionRepository.findById(collectionId)
-                .orElseThrow(() -> new NotFoundException("Không tìm thấy bộ sưu tập"));
-
-        // Kiem tra collection co thuoc ve user hien tai
-        if (!collection.getUser().getUserId().equals(userId)) {
-            throw new RuntimeException("Bạn không có quyền import vào bộ sưu tập này");
+        // Nếu có collectionId → kiểm tra quyền
+        CollectionEntity collection = null;
+        if (collectionId != null) {
+            collection = collectionRepository.findById(collectionId)
+                    .orElseThrow(() -> new NotFoundException("Không tìm thấy bộ sưu tập"));
+            if (!collection.getUser().getUserId().equals(userId)) {
+                throw new RuntimeException("Bạn không có quyền import vào bộ sưu tập này");
+            }
         }
 
         BufferedReader reader = new BufferedReader(
@@ -89,16 +91,20 @@ public class CsvImportService {
                     continue;
                 }
 
-                // Check từ đã tồn tại trong collection này chưa
-                boolean existsInCollection = collectionVocabRepository
-                        .existsByCollectionIdAndWordIgnoreCase(collectionId, word);
-                if (existsInCollection) {
-                    errors.add("Dòng " + lineNum + ": Từ '" + word + "' đã tồn tại trong bộ sưu tập");
-                    continue;
+                // Nếu có collection → kiểm tra từ đã tồn tại trong collection chưa
+                if (collection != null) {
+                    boolean existsInCollection = collectionVocabRepository
+                            .existsByCollectionIdAndWordIgnoreCase(collectionId, word);
+                    if (existsInCollection) {
+                        errors.add("Dòng " + lineNum + ": Từ '" + word + "' đã tồn tại trong bộ sưu tập");
+                        continue;
+                    }
                 }
 
-                VocabularyEntity vocab = vocabularyRepository.findByWord(word).orElse(null);
+                // Kiểm tra từ đã tồn tại trong hệ thống chưa
+                VocabularyEntity vocab = vocabularyRepository.findByWordAndCreatedBy(word, userId).orElse(null);
                 if (vocab == null) {
+                    // Từ chưa tồn tại → tạo mới
                     vocab = VocabularyEntity.builder()
                             .word(word)
                             .pronunciation(pronunciation)
@@ -109,15 +115,22 @@ public class CsvImportService {
                             .createdBy(userId)
                             .lesson(null) // Từ do user tạo không thuộc bài học cụ thể nào
                             .build();
-
                     vocabList.add(vocab);
+                } else {
+                    // Từ đã tồn tại trong từ vựng của user → bỏ qua
+                    errors.add("Dòng " + lineNum + ": Từ '" + word + "' đã tồn tại trong từ vựng của bạn");
+                    continue;
                 }
 
-                CollectionVocabEntity cv = CollectionVocabEntity.builder()
-                        .collection(collection)
-                        .vocab(vocab)
-                        .build();
-                collectionVocabList.add(cv);
+                // Nếu có collection → thêm vào collection
+                if (collection != null) {
+                    CollectionVocabEntity cv = CollectionVocabEntity.builder()
+                            .collection(collection)
+                            .vocab(vocab)
+                            .build();
+                    collectionVocabList.add(cv);
+                }
+
                 successCount++;
 
             } catch (Exception e) {
@@ -128,8 +141,11 @@ public class CsvImportService {
         // Save vocab MỚI trước để có ID
         vocabularyRepository.saveAll(vocabList);
         vocabularyRepository.flush(); // Đảm bảo ID đã được gán
-        // Save tất cả (cả từ mới lẫn từ cũ) vào collection
-        collectionVocabRepository.saveAll(collectionVocabList);
+
+        // Nếu có collection → lưu quan hệ collection-vocab
+        if (collection != null && !collectionVocabList.isEmpty()) {
+            collectionVocabRepository.saveAll(collectionVocabList);
+        }
 
         Map<String, Object> result = new HashMap<>();
         result.put("successCount", successCount);

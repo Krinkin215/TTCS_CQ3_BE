@@ -90,7 +90,7 @@ public class GameServiceImpl implements GameService{
                     .word(vocab.getWord())
                     .meaning(vocab.getMeaning())
                     .pronunciation(vocab.getPronunciation())
-                    .audio(vocab.getAudio())
+                    //.audio(vocab.getAudio())
                     .wordType(vocab.getWordType())
                     .status(resolveStatus(email, vocab.getVocabId()).name());
 

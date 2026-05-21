@@ -81,27 +81,27 @@ public class CollectionController {
     }
 
     // 🔹 6. Đổi tên collection
-    // @PutMapping("/{id}")
-    // public ResponseEntity<CollectionResponseDTO> updateCollection(
-    //         @AuthenticationPrincipal CustomUserDetails userDetails,
-    //         @PathVariable Long id,
-    //         @Valid @RequestBody UpdateCollectionRequest request) {
+    @PutMapping("/{id}")
+    public ResponseEntity<CollectionResponseDTO> updateCollection(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateCollectionRequest request) {
 
-    //     Long userId = userDetails.getUser().getUserId();
-    //     CollectionResponseDTO updatedCollection = collectionService.updateCollectionName(userId, id, request.getName());
-    //     return ResponseEntity.ok(updatedCollection);
-    // }
+        Long userId = userDetails.getUser().getUserId();
+        CollectionResponseDTO updatedCollection = collectionService.updateCollectionName(userId, id, request.getName());
+        return ResponseEntity.ok(updatedCollection);
+    }
 
-    // // 🔹 7. Xóa vocab khỏi collection
-    // @DeleteMapping("/{id}/vocabs/{vocabId}")
-    // public ResponseEntity<Void> removeVocab(
-    //         @AuthenticationPrincipal CustomUserDetails userDetails,
-    //         @PathVariable Long id,
-    //         @PathVariable Long vocabId) {
+    // 🔹 7. Xóa vocab khỏi collection
+    @DeleteMapping("/{id}/vocabs/{vocabId}")
+    public ResponseEntity<Void> removeVocab(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long id,
+            @PathVariable Long vocabId) {
 
-    //     Long userId = userDetails.getUser().getUserId();
-    //     collectionService.removeVocabFromCollection(userId, id, vocabId);
-    //     return ResponseEntity.noContent().build();
-    // }
+        Long userId = userDetails.getUser().getUserId();
+        collectionService.removeVocabFromCollection(userId, id, vocabId);
+        return ResponseEntity.noContent().build();
+    }
 
 }

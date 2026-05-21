@@ -49,7 +49,7 @@ public class VocabularyServiceImpl implements VocabularyService {
                 .meaning(vocab.getMeaning())
                 .pronunciation(vocab.getPronunciation())
                 .example(vocab.getExample())
-                .audio(vocab.getAudio())
+                //.audio(vocab.getAudio())
                 .level(vocab.getLevel())
                 .lessonId(vocab.getLesson() != null ? vocab.getLesson().getLessonId() : null)
                 .lessonName(vocab.getLesson() != null ? vocab.getLesson().getLessonName() : null)
@@ -96,7 +96,7 @@ public class VocabularyServiceImpl implements VocabularyService {
         }
 
         // Audio generation now handled by Frontend
-        vocab.setAudio(null);
+        //vocab.setAudio(null);
 
         vocab = vocabularyRepository.save(vocab);
         final VocabularyEntity savedVocab = vocab;
@@ -151,7 +151,7 @@ public class VocabularyServiceImpl implements VocabularyService {
         LessonEntity lesson = lessonRepository.findById(request.getLessonId())
             .orElseThrow(() -> new NotFoundException("Không tìm thấy lesson"));
         
-        vocab.setAudio(request.getAudio());
+        //vocab.setAudio(request.getAudio());
         vocab.setExample(request.getExample());
         vocab.setLesson(lesson);
         vocab.setLevel(request.getLevel());

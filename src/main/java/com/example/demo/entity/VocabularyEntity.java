@@ -26,7 +26,7 @@ public class VocabularyEntity {
     @JoinColumn(name = "lesson_id")
     private LessonEntity lesson;
 
-    @Column(name = "word", nullable = false, unique = true)
+    @Column(name = "word", nullable = false)
     private String word;
 
     @Column(name = "word_type")
@@ -42,8 +42,8 @@ public class VocabularyEntity {
     @Column(name = "example", columnDefinition = "TEXT")
     private String example;
 
-    @Column(name = "audio")
-    private String audio;
+//    @Column(name = "audio")
+//    private String audio;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "level")

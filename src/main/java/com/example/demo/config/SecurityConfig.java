@@ -70,11 +70,11 @@ public class SecurityConfig {
                                                 .requestMatchers(HttpMethod.POST, "/api/vocabularies/import")
                                                 .authenticated()
 
-                                                .requestMatchers(HttpMethod.POST, "/api/vocabularies").hasRole("ADMIN")
+                                                .requestMatchers(HttpMethod.POST, "/api/vocabularies").authenticated()
                                                 .requestMatchers(HttpMethod.PUT, "/api/vocabularies/**")
                                                 .hasRole("ADMIN")
                                                 .requestMatchers(HttpMethod.DELETE, "/api/vocabularies/**")
-                                                .hasRole("ADMIN")
+                                                .authenticated()
                                                 .anyRequest().authenticated())
                                 .exceptionHandling(ex -> ex
                                                 .authenticationEntryPoint((request, response, e) -> {

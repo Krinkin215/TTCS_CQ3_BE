@@ -27,7 +27,7 @@ public class VocabularyController {
     @PostMapping("/import")
     public ResponseEntity<Map<String, Object>> importUserVocab(
             @RequestParam("file") MultipartFile file,
-            @RequestParam("collectionId") Long collectionId,
+            @RequestParam(value = "collectionId", required = false) Long collectionId,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         try {
             Long userId = userDetails.getUser().getUserId();

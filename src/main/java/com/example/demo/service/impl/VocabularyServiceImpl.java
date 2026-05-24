@@ -148,12 +148,15 @@ public class VocabularyServiceImpl implements VocabularyService {
     public VocabularyResponseDTO updateVocab(Long id, VocabularyRequestDTO request){
         VocabularyEntity vocab = vocabularyRepository.findById(id)
             .orElseThrow(() -> new NotFoundException("Không tìm thấy vocabulary"));
-        LessonEntity lesson = lessonRepository.findById(request.getLessonId())
-            .orElseThrow(() -> new NotFoundException("Không tìm thấy lesson"));
-        
-        //vocab.setAudio(request.getAudio());
+
+        // Chỉ cập nhật lesson khi lessonId được truyền vào
+        if (request.getLessonId() != null) {
+            LessonEntity lesson = lessonRepository.findById(request.getLessonId())
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy lesson"));
+            vocab.setLesson(lesson);
+        }
+
         vocab.setExample(request.getExample());
-        vocab.setLesson(lesson);
         vocab.setLevel(request.getLevel());
         vocab.setMeaning(request.getMeaning());
         vocab.setPronunciation(request.getPronunciation());

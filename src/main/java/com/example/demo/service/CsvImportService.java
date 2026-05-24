@@ -240,7 +240,9 @@ public class CsvImportService {
                             && vocab.getLesson().getLessonId().equals(targetLesson.getLessonId());
 
                     if (isSameLesson) {
-                        // Tu da xuat hien trong bai hoc nay -> Cap nhat thong tin luon
+                        // Tu da xuat hien trong CUNG bai hoc nay -> Bao loi trung lap, bo qua
+                        errors.add("Dòng " + lineNum + ": từ '" + word + "' đã tồn tại trong bài học này");
+                        continue;
                     } else {
                         // Tu co o bai hoc khac -> Bao loi trung lap va bo qua tu nay
                         errors.add("Dòng " + lineNum + ": từ '" + word + "' đã tồn tại trong bài học khác");

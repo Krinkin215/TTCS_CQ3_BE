@@ -29,6 +29,7 @@ public class UserResponseDTO {
 
     private Integer totalScore;
     private Integer rank;
+    private Integer currentStreak;
 
     @JsonProperty("avatarUrl")
     private String avatarUrl;

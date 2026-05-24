@@ -50,6 +50,10 @@ public class UserServiceImpl implements UserService {
 
     //Method này chuyển Entity sang DTO, dùng chung cho register và login (toResponseDTO)
     private UserResponseDTO toResponseDTO(UserEntity user) {
+        Integer currentStreak = 0;
+        if (user.getStreak() != null && user.getStreak().getCurrentStreak() != null) {
+            currentStreak = user.getStreak().getCurrentStreak();
+        }
         return UserResponseDTO.builder()
             .userId(user.getUserId())
             .username(user.getUsername())
@@ -63,6 +67,8 @@ public class UserServiceImpl implements UserService {
             .avatarUrl(user.getAvatarUrl())
             .role(user.getRole() != null ? user.getRole().name() : "USER")
             .createdAt(user.getCreatedAt() != null ? user.getCreatedAt().toString() : null)
+            .totalScore(user.getTotalScore())
+            .currentStreak(currentStreak)
             .build();
     }
 

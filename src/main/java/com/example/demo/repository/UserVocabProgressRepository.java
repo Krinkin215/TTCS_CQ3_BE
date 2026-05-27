@@ -43,6 +43,8 @@ public interface UserVocabProgressRepository extends JpaRepository<UserVocabProg
 
     void deleteByVocab_VocabId(Long vocabId);
 
+    void deleteByUser_UserId(Long userId);
+
     /**
      * Lấy bản ghi progress mới nhất của mỗi từ trong collection, cho một user cụ
      * thể.

@@ -20,4 +20,8 @@ public interface FavouriteVocabRepository extends JpaRepository<FavouriteVocabEn
 
     void deleteByVocab_Lesson_LessonId(Long lessonId);
 
+    void deleteByVocab_VocabId(Long vocabId);
+
+    void deleteByUser_UserId(Long userId);
+
 }

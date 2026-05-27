@@ -39,4 +39,6 @@ public interface GameSessionRepository extends JpaRepository<GameSessionEntity, 
             @Param("startOfDay") LocalDateTime startOfDay,
             @Param("startOfNextDay") LocalDateTime startOfNextDay
     );
+
+    void deleteByUser_UserId(Long userId);
 }

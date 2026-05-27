@@ -17,6 +17,7 @@ import com.example.demo.repository.CollectionRepository;
 import com.example.demo.repository.CollectionVocabRepository;
 import com.example.demo.repository.GameLogRepository;
 import com.example.demo.repository.LessonRepository;
+import com.example.demo.repository.FavouriteVocabRepository;
 import com.example.demo.repository.UserVocabProgressRepository;
 import com.example.demo.repository.VocabularyRepository;
 import com.example.demo.security.CustomUserDetails;
@@ -38,6 +39,7 @@ public class VocabularyServiceImpl implements VocabularyService {
     private final CollectionRepository collectionRepository;
     private final CollectionVocabRepository collectionVocabRepository;
     private final UserVocabProgressRepository userVocabProgressRepository;
+    private final FavouriteVocabRepository favouriteVocabRepository;
     private final GameLogRepository gameLogRepository;
     // Build sẵn hàm trả về
     private VocabularyResponseDTO toResponseDTO(VocabularyEntity vocab) {
@@ -177,6 +179,7 @@ public class VocabularyServiceImpl implements VocabularyService {
 
         // Xóa các bảng phụ thuộc vào vocab trước
         userVocabProgressRepository.deleteByVocab_VocabId(id);
+        favouriteVocabRepository.deleteByVocab_VocabId(id);
         collectionVocabRepository.deleteByVocab_VocabId(id);
         gameLogRepository.deleteByVocab_VocabId(id);
 

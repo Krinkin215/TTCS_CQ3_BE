@@ -15,4 +15,5 @@ public interface CollectionRepository extends JpaRepository<CollectionEntity, Lo
     List<CollectionEntity> findByUser_UserId(Long userId);
     Optional<CollectionEntity> findByCollectionIdAndUser_UserId(Long collectionId, Long userId);
     Optional<CollectionEntity> findByUser_UserIdAndCollectionName(Long userId, String collectionName);
+    void deleteByUser_UserId(Long userId);
 }

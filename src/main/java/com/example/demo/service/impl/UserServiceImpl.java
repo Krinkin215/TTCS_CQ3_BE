@@ -11,6 +11,9 @@ import com.example.demo.enums.VocabStatus;
 import com.example.demo.repository.UserRepository;
 import com.example.demo.entity.UserStreakEntity;
 import com.example.demo.repository.GameSessionRepository;
+import com.example.demo.repository.CollectionVocabRepository;
+import com.example.demo.repository.FavouriteVocabRepository;
+import com.example.demo.repository.GameLogRepository;
 import com.example.demo.repository.UserStreakRepository;
 import com.example.demo.repository.UserVocabProgressRepository;
 import com.example.demo.repository.VocabularyRepository;
@@ -47,6 +50,9 @@ public class UserServiceImpl implements UserService {
     private final CollectionRepository collectionRepository;
     private final UserVocabProgressService userVocabProgressService;
     private final GameSessionRepository gameSessionRepository;
+    private final CollectionVocabRepository collectionVocabRepository;
+    private final FavouriteVocabRepository favouriteVocabRepository;
+    private final GameLogRepository gameLogRepository;
 
     //PasswordEncoder la bean khai bao trong SecurityConfig
     //Dung BCrypt de hash password, khong luu mat khau that vao DB
@@ -191,9 +197,9 @@ public class UserServiceImpl implements UserService {
             user.setEmail(request.getEmail());
         }
 
-        // String → LocalDate
         if (request.getDateOfBirth() != null) {
-            user.getDateOfBirth().toString();
+            String dateOfBirth = request.getDateOfBirth().trim();
+            user.setDateOfBirth(dateOfBirth.isEmpty() ? null : LocalDate.parse(dateOfBirth));
         }
 
         if (request.getAvatarUrl() != null) {
@@ -255,6 +261,26 @@ public class UserServiceImpl implements UserService {
     public void deleteUser(Long id) {
         UserEntity user = userRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Người dùng chưa đăng ký tài khoản"));
+
+        List<Long> createdVocabIds = vocabularyRepository.findByCreatedBy(id).stream()
+                .map(VocabularyEntity::getVocabId)
+                .collect(Collectors.toList());
+
+        userVocabProgressRepository.deleteByUser_UserId(id);
+        favouriteVocabRepository.deleteByUser_UserId(id);
+        collectionVocabRepository.deleteByCollection_User_UserId(id);
+        collectionRepository.deleteByUser_UserId(id);
+        gameLogRepository.deleteBySession_User_UserId(id);
+        gameSessionRepository.deleteByUser_UserId(id);
+
+        for (Long vocabId : createdVocabIds) {
+            userVocabProgressRepository.deleteByVocab_VocabId(vocabId);
+            favouriteVocabRepository.deleteByVocab_VocabId(vocabId);
+            collectionVocabRepository.deleteByVocab_VocabId(vocabId);
+            gameLogRepository.deleteByVocab_VocabId(vocabId);
+            vocabularyRepository.deleteById(vocabId);
+        }
+
         userRepository.delete(user);
     }
 

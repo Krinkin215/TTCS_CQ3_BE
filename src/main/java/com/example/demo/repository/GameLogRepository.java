@@ -7,6 +7,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface GameLogRepository extends JpaRepository<GameLogEntity, Long> {
 
+    void deleteBySession_User_UserId(Long userId);
+
     void deleteByVocab_Lesson_Topic_TopicId(Long topicId);
 
     void deleteByVocab_Lesson_LessonId(Long lessonId);

@@ -8,11 +8,11 @@ import com.example.demo.enums.VocabStatus;
 import com.example.demo.exception.NotFoundException;
 import com.example.demo.repository.*;
 import com.example.demo.service.GameService;
+import com.example.demo.service.UserStreakService;
 import com.example.demo.service.UserVocabProgressService;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -25,7 +25,6 @@ import java.util.stream.Collectors;
 @Service
 
 public class GameServiceImpl implements GameService{
-
     private final VocabularyRepository vocabularyRepository;
     private final UserRepository userRepository;
     private final GameSessionRepository gameSessionRepository;
@@ -34,7 +33,7 @@ public class GameServiceImpl implements GameService{
     private final CollectionVocabRepository collectionVocabRepository;
     private final CollectionRepository collectionRepository;
     private final UserVocabProgressService userVocabProgressService;
-    private final UserStreakRepository userStreakRepository;
+    private final UserStreakService userStreakService;
 
     // Tao constructor
     public GameServiceImpl(VocabularyRepository vocabularyRepository,
@@ -45,7 +44,7 @@ public class GameServiceImpl implements GameService{
                            CollectionVocabRepository collectionVocabRepository,
                            CollectionRepository collectionRepository,
                            UserVocabProgressService userVocabProgressService,
-                           UserStreakRepository userStreakRepository) {
+                           UserStreakService userStreakService) {
         this.vocabularyRepository = vocabularyRepository;
         this.userRepository = userRepository;
         this.gameSessionRepository = gameSessionRepository;
@@ -54,7 +53,7 @@ public class GameServiceImpl implements GameService{
         this.collectionVocabRepository = collectionVocabRepository;
         this.collectionRepository = collectionRepository;
         this.userVocabProgressService = userVocabProgressService;
-        this.userStreakRepository = userStreakRepository;
+        this.userStreakService = userStreakService;
     }
 
     public List<QuestionResponseDTO> generateQuestions(String email, String gameType, GameInitRequestDTO request) {
@@ -238,54 +237,6 @@ public class GameServiceImpl implements GameService{
         gameLogRepository.saveAll(logsToSave);
 
         user.setTotalScore((user.getTotalScore() != null ? user.getTotalScore() : 0) + sessionScore);
-        updateStreakIfDailyGoalReached(user);
-    }
-
-    private void updateStreakIfDailyGoalReached(UserEntity user) {
-        LocalDate today = LocalDate.now();
-        LocalDateTime startOfDay = today.atStartOfDay();
-        LocalDateTime startOfNextDay = today.plusDays(1).atStartOfDay();
-
-        long todayTotalScore = gameSessionRepository.sumScoreByUserIdAndStartAtBetween(
-                user.getUserId(),
-                startOfDay,
-                startOfNextDay
-        );
-
-        if (todayTotalScore < 100) {
-            return;
-        }
-
-        LocalDateTime now = LocalDateTime.now();
-        UserStreakEntity streak = userStreakRepository.findById(user.getUserId())
-                .orElseGet(() -> UserStreakEntity.builder()
-                        .user(user)
-                        .currentStreak(0)
-                        .longestStreak(0)
-                        .build());
-
-        LocalDateTime lastStudy = streak.getLastStudy();
-        int currentStreak = streak.getCurrentStreak() != null ? streak.getCurrentStreak() : 0;
-
-        if (lastStudy == null) {
-            currentStreak = 1;
-        } else {
-            LocalDate lastStudyDate = lastStudy.toLocalDate();
-            if (lastStudyDate.equals(today)) {
-                // Da tinh streak cho hom nay, chi cap nhat moc hoc gan nhat.
-            } else if (lastStudyDate.equals(today.minusDays(1))) {
-                currentStreak++;
-            } else {
-                currentStreak = 1;
-            }
-        }
-
-        streak.setCurrentStreak(currentStreak);
-        streak.setLongestStreak(Math.max(
-                streak.getLongestStreak() != null ? streak.getLongestStreak() : 0,
-                currentStreak
-        ));
-        streak.setLastStudy(now);
-        userStreakRepository.save(streak);
+        userStreakService.refreshCurrentStreak(user);
     }
 }

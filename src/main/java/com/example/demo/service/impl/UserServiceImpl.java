@@ -10,6 +10,7 @@ import com.example.demo.enums.Role;
 import com.example.demo.enums.VocabStatus;
 import com.example.demo.repository.UserRepository;
 import com.example.demo.entity.UserStreakEntity;
+import com.example.demo.repository.GameSessionRepository;
 import com.example.demo.repository.UserStreakRepository;
 import com.example.demo.repository.UserVocabProgressRepository;
 import com.example.demo.repository.VocabularyRepository;
@@ -30,6 +31,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -44,12 +46,18 @@ public class UserServiceImpl implements UserService {
     private final CloudinaryService cloudinaryService;
     private final CollectionRepository collectionRepository;
     private final UserVocabProgressService userVocabProgressService;
+    private final GameSessionRepository gameSessionRepository;
 
     //PasswordEncoder la bean khai bao trong SecurityConfig
     //Dung BCrypt de hash password, khong luu mat khau that vao DB
 
     //Method này chuyển Entity sang DTO, dùng chung cho register và login (toResponseDTO)
     private UserResponseDTO toResponseDTO(UserEntity user) {
+        Long totalScore = gameSessionRepository.sumScoreByUserId(user.getUserId());
+        return toResponseDTO(user, toIntegerScore(totalScore));
+    }
+
+    private UserResponseDTO toResponseDTO(UserEntity user, Integer totalScore) {
         Integer currentStreak = 0;
         if (user.getStreak() != null && user.getStreak().getCurrentStreak() != null) {
             currentStreak = user.getStreak().getCurrentStreak();
@@ -67,9 +75,16 @@ public class UserServiceImpl implements UserService {
             .avatarUrl(user.getAvatarUrl())
             .role(user.getRole() != null ? user.getRole().name() : "USER")
             .createdAt(user.getCreatedAt() != null ? user.getCreatedAt().toString() : null)
-            .totalScore(user.getTotalScore())
+            .totalScore(totalScore)
             .currentStreak(currentStreak)
             .build();
+    }
+
+    private Integer toIntegerScore(Object score) {
+        if (score instanceof Number number) {
+            return number.intValue();
+        }
+        return 0;
     }
 
 //    private final JwtService jwtService;
@@ -207,9 +222,22 @@ public class UserServiceImpl implements UserService {
     @Override
     public List<UserResponseDTO> getAllUsers() {
 
-        return userRepository.findAll() //lấy tất cả UserEntity từ DB, trả về List<UserEntity>
-                .stream() //chuyển List thành Stream để xử lý từng phần tử
-                .map(this::toResponseDTO) //goi hàm toResponseDTO để chuyển thành UserResponseDTO (bảo mật)
+        List<UserEntity> users = userRepository.findAll(); //lấy tất cả UserEntity từ DB, trả về List<UserEntity>
+        List<Long> userIds = users.stream()
+                .map(UserEntity::getUserId)
+                .collect(Collectors.toList());
+
+        Map<Long, Integer> scoreByUserId = userIds.isEmpty()
+                ? Map.of()
+                : gameSessionRepository.sumScoresByUserIds(userIds)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                row -> ((Number) row[0]).longValue(),
+                                row -> toIntegerScore(row[1])
+                        ));
+
+        return users.stream() //chuyển List thành Stream để xử lý từng phần tử
+                .map(user -> toResponseDTO(user, scoreByUserId.getOrDefault(user.getUserId(), 0))) //goi hàm toResponseDTO để chuyển thành UserResponseDTO (bảo mật)
                 .collect(Collectors.toList()); //gom kết quả lại rồi trả về
     }
 

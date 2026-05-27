@@ -3,7 +3,9 @@ package com.example.demo.controller;
 import com.example.demo.dto.response.AuthResponse;
 import com.example.demo.dto.request.UserLoginDTO;
 import com.example.demo.dto.request.UserRegisterDTO;
+import com.example.demo.security.CustomUserDetails;
 import com.example.demo.service.AuthService;
+import com.example.demo.service.UserStreakService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final UserStreakService userStreakService;
 
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(
@@ -37,6 +40,9 @@ public class AuthController {
 
     @GetMapping("/me")
     public ResponseEntity<?> getCurrentUser(Authentication authentication) {
+        if (authentication.getPrincipal() instanceof CustomUserDetails userDetails) {
+            userStreakService.refreshCurrentStreak(userDetails.getUser());
+        }
         return ResponseEntity.ok(authentication.getPrincipal());
     }
 }

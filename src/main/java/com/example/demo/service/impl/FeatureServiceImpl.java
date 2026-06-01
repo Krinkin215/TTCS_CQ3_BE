@@ -38,7 +38,11 @@ public class FeatureServiceImpl implements FeatureService {
             double rememberRate = normalizeRememberRate(progress.getRememberRate());
             int days = (int) ChronoUnit.DAYS.between(progress.getCreatedAt(), LocalDateTime.now());
             double responseTime = 3.0; //tạm thời để mặc định 3.0
-            result.add(new FeatureDTO(vocab, correctCount, incorrectCount, rememberRate, days, responseTime));
+
+            // Truyền pForget từ DB vào FeatureDTO để ReviewService dùng làm nguồn lọc
+            Double dbPForget = progress.getPForget();
+
+            result.add(new FeatureDTO(vocab, correctCount, incorrectCount, rememberRate, days, responseTime, dbPForget, progress.getId()));
         }
 
         return result;

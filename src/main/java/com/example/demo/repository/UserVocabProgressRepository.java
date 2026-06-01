@@ -114,4 +114,12 @@ public interface UserVocabProgressRepository extends JpaRepository<UserVocabProg
             @Param("vocabIds") List<Long> vocabIds);
 
     Optional<UserVocabProgressEntity> findFirstByUser_EmailAndVocab_VocabIdOrderByCreatedAtDesc(String email, Long vocabId);
+
+    Optional<UserVocabProgressEntity> findFirstByUser_UserIdAndVocab_VocabIdOrderByCreatedAtDesc(Long userId, Long vocabId);
+
+    /**
+     * Xóa TẤT CẢ bản ghi progress của một user cho một từ vựng cụ thể.
+     * Dùng khi user bấm X trên trang ôn tập thông minh.
+     */
+    void deleteByUser_UserIdAndVocab_VocabId(Long userId, Long vocabId);
 }

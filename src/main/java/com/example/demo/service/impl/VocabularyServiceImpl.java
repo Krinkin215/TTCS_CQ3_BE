@@ -41,7 +41,7 @@ public class VocabularyServiceImpl implements VocabularyService {
     private final UserVocabProgressRepository userVocabProgressRepository;
     private final FavouriteVocabRepository favouriteVocabRepository;
     private final GameLogRepository gameLogRepository;
-    // Build sẵn hàm trả về
+    // Build hàm trả về
     private VocabularyResponseDTO toResponseDTO(VocabularyEntity vocab) {
         UserVocabProgressEntity progress = getCurrentUserProgress(vocab.getVocabId());
         return VocabularyResponseDTO.builder()
@@ -51,7 +51,6 @@ public class VocabularyServiceImpl implements VocabularyService {
                 .meaning(vocab.getMeaning())
                 .pronunciation(vocab.getPronunciation())
                 .example(vocab.getExample())
-                //.audio(vocab.getAudio())
                 .level(vocab.getLevel())
                 .lessonId(vocab.getLesson() != null ? vocab.getLesson().getLessonId() : null)
                 .lessonName(vocab.getLesson() != null ? vocab.getLesson().getLessonName() : null)

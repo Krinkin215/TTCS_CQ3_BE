@@ -76,7 +76,6 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
                 .wordType(vocab.getWordType())
                 .pronunciation(vocab.getPronunciation())
                 .example(vocab.getExample())
-                //.audio(vocab.getAudio())
                 .level(vocab.getLevel())
                 .lessonId(vocab.getLesson() != null ? vocab.getLesson().getLessonId() : null)
                 .lessonName(vocab.getLesson() != null ? vocab.getLesson().getLessonName() : null)

@@ -34,9 +34,6 @@ public class UserEntity {
     @Column(name = "full_name", nullable = false)
     private String fullName;
 
-    // @Column(name = "avatar_url")
-    // private String avatarUrl;   // URL ảnh đại diện (có thể null - FE dùng Gravatar fallback)
-
     @Column(name = "date_of_birth")
     private LocalDate dateOfBirth;
 

@@ -73,7 +73,6 @@ public class FavouriteVocabServiceImpl implements FavouriteVocabService {
                             .meaning(v.getMeaning())
                             .pronunciation(v.getPronunciation())
                             .example(v.getExample())
-                            //.audio(v.getAudio())
                             .level(v.getLevel())
                             .lessonId(v.getLesson() != null ? v.getLesson().getLessonId() : null)
                             .lessonName(v.getLesson() != null ? v.getLesson().getLessonName() : null)

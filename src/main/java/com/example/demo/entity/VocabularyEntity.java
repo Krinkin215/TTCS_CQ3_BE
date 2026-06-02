@@ -42,9 +42,6 @@ public class VocabularyEntity {
     @Column(name = "example", columnDefinition = "TEXT")
     private String example;
 
-//    @Column(name = "audio")
-//    private String audio;
-
     @Enumerated(EnumType.STRING)
     @Column(name = "level")
     private VocabLevel level;

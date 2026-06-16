@@ -151,6 +151,14 @@ public class UserVocabProgressServiceImpl implements UserVocabProgressService {
         double pForget = response.getP_forget();
         VocabStatus status = VocabStatusResolver.resolve(total, pForget);
 
+        if (!isCorrect && last != null) {
+            VocabStatus previousStatus = VocabStatusResolver.resolve(last);
+            if (previousStatus == VocabStatus.MASTERED) {
+                status = VocabStatus.LEARNING;
+                pForget = Math.max(pForget, 0.5); // đẩy pForget lên trên ngưỡng MASTERED (0.2) để chuyển trạng thái từ
+            }
+        }
+
         UserVocabProgressEntity newProgress = UserVocabProgressEntity.builder()
             .user(user)
             .vocab(vocab)

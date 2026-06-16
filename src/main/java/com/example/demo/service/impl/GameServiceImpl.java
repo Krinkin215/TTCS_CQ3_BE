@@ -199,8 +199,6 @@ public class GameServiceImpl implements GameService{
                 .score(sessionScore)
                 .timeSpent(request.getTimeSpent())
                 .startAt(LocalDateTime.now()) // Co the lay tu FE neu muon do chinh xac thoi gian cao hon
-                //.sourceType(SourceType.TOPIC)
-                // Tam thoi de co dinh SourceType, sau doi thanh request.getMode()
                 .build();
 
         GameSessionEntity savedSession = gameSessionRepository.save(session);
